@@ -16,6 +16,8 @@ const STYLE = { light: 'https://tiles.openfreemap.org/styles/positron', dark: 'h
 
 interface StreetMapProps {
   stops: Visit[]
+  /** Stores off the route this time: small and dimmed, without a number. */
+  others?: Visit[]
   origin: Point | null
   /** The path by streets as [lng, lat]; without it the stops are joined in straight lines. */
   line: [number, number][] | null
@@ -40,7 +42,7 @@ const TONE: Record<StopTone, string | undefined> = {
  * The route on a real street map: numbered stops to tap, zoom, and the path between them.
  * The map loads once; a new order (dragged by hand) redraws the line and the pins in place.
  */
-export default function StreetMap({ stops, origin, line, mode, progress = false, tracker = null }: StreetMapProps) {
+export default function StreetMap({ stops, others = [], origin, line, mode, progress = false, tracker = null }: StreetMapProps) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const markers = useRef<maplibregl.Marker[]>([])
@@ -49,6 +51,7 @@ export default function StreetMap({ stops, origin, line, mode, progress = false,
   const located = stops.filter((v) => v.store.lat !== null && v.store.lng !== null)
   const path = pathOf(located, origin, line)
   const byStreet = Boolean(line && line.length > 1)
+  const aside = others.filter((v) => v.store.lat !== null && v.store.lng !== null)
 
   useEffect(() => {
     const el = box.current
@@ -61,7 +64,7 @@ export default function StreetMap({ stops, origin, line, mode, progress = false,
       m = new maplibregl.Map({
         container: el,
         style: dark ? STYLE.dark : STYLE.light,
-        bounds: bounds([...path, ...located.map((v) => [v.store.lng as number, v.store.lat as number] as [number, number]), ...(tracker ? [[tracker.lng, tracker.lat] as [number, number]] : [])]),
+        bounds: bounds([...path, ...[...located, ...aside].map((v) => [v.store.lng as number, v.store.lat as number] as [number, number]), ...(tracker ? [[tracker.lng, tracker.lat] as [number, number]] : [])]),
         fitBoundsOptions: { padding: 48, maxZoom: 16 },
         attributionControl: { compact: true },
         // On a phone, one finger scrolls the page; two move the map.
@@ -100,7 +103,7 @@ export default function StreetMap({ stops, origin, line, mode, progress = false,
   }, [failed])
 
   // The line and the pins, drawn again whenever the order, the path or a stop's state changes.
-  const drawn = JSON.stringify([path, located.map((v) => v.id + v.workStatus + v.reviewStatus), origin, mode, progress])
+  const drawn = JSON.stringify([path, located.map((v) => v.id + v.workStatus + v.reviewStatus), origin, mode, progress, aside.map((v) => v.id)])
   useEffect(() => {
     const m = map.current
     if (!m) return
@@ -116,6 +119,15 @@ export default function StreetMap({ stops, origin, line, mode, progress = false,
       me.setAttribute('aria-label', 'Tu ubicación')
       markers.current.push(new maplibregl.Marker({ element: me }).setLngLat([origin.lng, origin.lat]).addTo(m))
     }
+    // Under the route's pins: drawn first.
+    aside.forEach((v) => {
+      const dot = document.createElement('button')
+      dot.type = 'button'
+      dot.className = styles.aside ?? ''
+      dot.setAttribute('aria-label', `${placeName(v)}, fuera del recorrido`)
+      const popup = new maplibregl.Popup({ offset: 12, closeButton: false, maxWidth: '260px' }).setDOMContent(card(null, v, mode))
+      markers.current.push(new maplibregl.Marker({ element: dot }).setLngLat([v.store.lng as number, v.store.lat as number]).setPopup(popup).addTo(m))
+    })
     located.forEach((v) => {
       const n = stops.indexOf(v) + 1
       const pin = document.createElement('button')
@@ -165,11 +177,11 @@ function bounds(points: [number, number][]): [[number, number], [number, number]
 }
 
 /** What a tapped stop shows: its number, name and how to get there. */
-function card(n: number, v: Visit, mode: TravelMode) {
+function card(n: number | null, v: Visit, mode: TravelMode) {
   const root = document.createElement('div')
   root.className = styles.card ?? ''
   const title = document.createElement('strong')
-  title.textContent = `${n}. ${placeName(v)}`
+  title.textContent = n === null ? `${placeName(v)} · fuera del recorrido` : `${n}. ${placeName(v)}`
   root.append(title)
   if (v.store.name) {
     const address = document.createElement('span')

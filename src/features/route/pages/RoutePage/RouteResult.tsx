@@ -27,6 +27,8 @@ interface RouteResultProps {
   plan: RoutePlan | null
   /** Every stop of the day: those of the route keep their place and show how they are going. */
   visits: Visit[]
+  /** Stores unchecked this time: off the route, dimmed on the map. */
+  leftOut: string[]
   mode: TravelMode
   origin: Point | null
   /** It started at the phone (a saved route keeps only that, never where). */
@@ -47,7 +49,7 @@ interface RouteResultProps {
 const km = (n: number) => n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 /** The suggested order, the Maps legs and applying it to the day (wireframes A08, AD08). */
-export function RouteResult({ plan, visits, mode, origin, fromOrigin, lastId, refining, savedAt, canRecalculate, onBack, onRecalculate, onApply, onReorder }: RouteResultProps) {
+export function RouteResult({ plan, visits, leftOut, mode, origin, fromOrigin, lastId, refining, savedAt, canRecalculate, onBack, onRecalculate, onApply, onReorder }: RouteResultProps) {
   if (!plan) {
     return (
       <section className={clsx(styles.card, styles.waiting)} aria-label="Orden sugerido">
@@ -63,8 +65,10 @@ export function RouteResult({ plan, visits, mode, origin, fromOrigin, lastId, re
   const left = stops.filter(inRoute)
   // Closed ones are still to come back to: only those out of the route count as done.
   const done = stops.length - left.length
-  // Stores added after it was calculated (with a location, so they could be in it).
-  const outside = visits.filter((v) => inRoute(v) && v.store.lat !== null && v.store.lng !== null && !plan.ids.includes(v.id)).length
+  // Stores still to do that are not in it (with a location, so they could be): dimmed on the map.
+  const others = visits.filter((v) => inRoute(v) && v.store.lat !== null && v.store.lng !== null && !plan.ids.includes(v.id))
+  // Of those, the ones added after it was calculated (the rest were unchecked on purpose).
+  const outside = others.filter((v) => !leftOut.includes(v.id)).length
   const legs = mapsLegs(left.map((v) => placeQuery(v.store)), mode, origin ?? undefined, MAPS_STOPS)
   const how = [
     `${stops.length} ${stops.length === 1 ? 'local' : 'locales'}`,
@@ -105,9 +109,10 @@ export function RouteResult({ plan, visits, mode, origin, fromOrigin, lastId, re
       {outside ? <p className={styles.help}>{outside === 1 ? 'Sumaste 1 local después de calcularlo: recalculá para ubicarlo.' : `Sumaste ${outside} locales después de calcularlo: recalculá para ubicarlos.`}</p> : null}
 
       <LocalBoundary what="el mapa"><Suspense fallback={<RouteSketch stops={stops} origin={origin} />}>
-        <StreetMap stops={stops} origin={origin} line={plan.line} mode={mode} progress />
+        <StreetMap stops={stops} others={others} origin={origin} line={plan.line} mode={mode} progress />
       </Suspense></LocalBoundary>
 
+      {others.length ? <p className={styles.help}>{others.length === 1 ? 'En gris, 1 local que quedó afuera de este recorrido.' : `En gris, ${others.length} locales que quedaron afuera de este recorrido.`}</p> : null}
       {left.length > 1 ? (
         <p className={styles.help}>{plan.custom ? 'Lo ordenaste vos. Para volver al sugerido, recalculalo.' : 'Arrastrá los locales para cambiar el orden: el mapa se actualiza solo.'}</p>
       ) : null}

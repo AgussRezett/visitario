@@ -10,10 +10,12 @@ const CENTER: [number, number] = [-58.44, -34.6]
 
 type LngLat = [number, number]
 interface Spot { id: string; lat: number; lng: number }
+/** `inside` says outright whether a store stands out; without it, being inside the zone does. */
+type Candidate = Spot & { inside?: boolean }
 
 interface PlanMapProps {
   /** The stores the filters leave, as small dots. */
-  candidates: Spot[]
+  candidates: Candidate[]
   /** The route, in order: numbered pins. */
   stops: (Spot & { label: string })[]
   /** The path by streets; without it, straight dashed lines. */
@@ -25,12 +27,14 @@ interface PlanMapProps {
   onDrawPoint: (p: LngLat) => void
   /** Changes when there is something new to frame. */
   frameKey: string
+  /** What the map is called, for screen readers (while drawing it says how to draw). */
+  name?: string
 }
 
 const empty = { type: 'FeatureCollection' as const, features: [] }
 
 /** Plans on a street map: the zone, the stores that may go, and the route chosen. */
-export default function PlanMap({ candidates, stops, line, zone, drawing, onDrawPoint, frameKey }: PlanMapProps) {
+export default function PlanMap({ candidates, stops, line, zone, drawing, onDrawPoint, frameKey, name = 'Mapa del recorrido' }: PlanMapProps) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const pins = useRef<maplibregl.Marker[]>([])
@@ -102,7 +106,7 @@ export default function PlanMap({ candidates, stops, line, zone, drawing, onDraw
   }, [failed])
 
   // The zone, the dots, the route and its pins, drawn again when any of them changes.
-  const drawn = JSON.stringify([zone, candidates.length, candidates[0]?.id, stops.map((s) => s.id), line?.length])
+  const drawn = JSON.stringify([zone, candidates.length, candidates[0]?.id, candidates.filter((c) => c.inside).map((c) => c.id).join(), stops.map((s) => s.id), line?.length])
   useEffect(() => {
     const m = map.current
     if (!m || !ready) return
@@ -120,7 +124,7 @@ export default function PlanMap({ candidates, stops, line, zone, drawing, onDraw
     ;(m.getSource('cands') as GeoJSONSource).setData({
       type: 'FeatureCollection',
       features: candidates.filter((c) => !chosen.has(c.id)).map((c) => ({
-        type: 'Feature', properties: { inside: ring.length >= 3 && inZone(c.lng, c.lat, ring) }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] },
+        type: 'Feature', properties: { inside: c.inside ?? (ring.length >= 3 && inZone(c.lng, c.lat, ring)) }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] },
       })),
     })
     const path = line && line.length > 1 ? line : stops.map((s) => [s.lng, s.lat] as LngLat)
@@ -151,5 +155,5 @@ export default function PlanMap({ candidates, stops, line, zone, drawing, onDraw
   }, [ready, frameKey])
 
   if (failed) return <p className={styles.note}>No pudimos mostrar el mapa en este dispositivo. La lista del recorrido sigue valiendo.</p>
-  return <div ref={box} className={styles.map} data-drawing={drawing || undefined} role="region" aria-label={drawing ? 'Mapa: tocá para marcar las esquinas de la zona' : 'Mapa del recorrido'} />
+  return <div ref={box} className={styles.map} data-drawing={drawing || undefined} role="region" aria-label={drawing ? 'Mapa: tocá para marcar las esquinas de la zona' : name} />
 }
