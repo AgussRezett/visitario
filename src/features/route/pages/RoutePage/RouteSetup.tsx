@@ -9,6 +9,7 @@ import { Select } from '@/ui/Select'
 import type { Visit } from '@/features/workday/api/queries'
 import { currentPosition } from '../../api'
 import { placeName, stopNote } from './stop'
+import { RouteZone } from './RouteZone'
 import styles from './RoutePage.module.scss'
 
 export interface RouteOptions {
@@ -102,6 +103,13 @@ export function RouteSetup({ options, onChange, candidates, selected, missing, b
           ))}
           <span className={styles.block}>Quedan fuera del recorrido hasta que tengan ubicación.</span>
         </Banner>
+      ) : null}
+
+      {candidates.length > 1 ? (
+        <>
+          <span className={styles.eyebrow}>Elegir en el mapa</span>
+          <RouteZone candidates={candidates} left={options.left} onLeft={(left) => onChange({ left })} />
+        </>
       ) : null}
 
       <div className={styles.listHead}>

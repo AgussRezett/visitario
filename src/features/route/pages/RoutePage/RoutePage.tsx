@@ -64,6 +64,16 @@ export function RoutePage({ date: requested }: { date?: string }) {
   useEffect(() => {
     if (savedMode) setOptions((o) => ({ ...o, mode: savedMode }))
   }, [savedMode])
+  // ...and with the same stores: those left out of it stay unchecked.
+  const savedIds = saved.data?.ids.join()
+  const placed = candidates.map((v) => v.id).join()
+  const restored = useRef(false)
+  useEffect(() => {
+    if (restored.current || !savedIds || !placed) return
+    restored.current = true
+    const kept = new Set(savedIds.split(','))
+    setOptions((o) => ({ ...o, left: placed.split(',').filter((id) => !kept.has(id)) }))
+  }, [savedIds, placed])
 
   const key = JSON.stringify([options.mode, options.origin, options.firstId, lastId, selected.map((v) => v.id)])
   const current = plan?.key === key ? plan : null
@@ -124,7 +134,9 @@ export function RoutePage({ date: requested }: { date?: string }) {
   const apply = async () => {
     if (!shown || !day) return
     const byId = new Map(day.map((v) => [v.id, v]))
-    for (const move of applyRouteOrder(day, shown.ids)) {
+    // The stores left out go after the route: the day reads in the order it will be walked.
+    const after = todo.filter((v) => !shown.ids.includes(v.id)).map((v) => v.id)
+    for (const move of applyRouteOrder(day, shown.ids, after)) {
       const v = byId.get(move.id)
       if (v) await visitChanges(v).patch({ sort_order: move.sortOrder })
     }
@@ -166,6 +178,7 @@ export function RoutePage({ date: requested }: { date?: string }) {
       <RouteResult
         plan={shown}
         visits={day ?? []}
+        leftOut={options.left}
         mode={kept ? kept.mode : options.mode}
         origin={kept ? null : options.origin}
         fromOrigin={kept ? kept.fromOrigin : Boolean(options.origin)}
