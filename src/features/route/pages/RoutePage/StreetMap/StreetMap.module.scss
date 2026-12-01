@@ -198,3 +198,29 @@
   border-color: $color-active;
   color: $color-active-ink;
 }
+
+// A store left out this time: a small grey dot, still tappable (44 px area), under the pins.
+.aside {
+  @include square(14px);
+  position: relative;
+  padding: 0;
+  border: 2px solid $color-card;
+  border-radius: 50%;
+  background: $color-ink-muted;
+  opacity: 0.75;
+  cursor: pointer;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -15px;
+  }
+
+  @include hover {
+    opacity: 1;
+  }
+
+  @include dark {
+    border-color: $color-ground;
+  }
+}

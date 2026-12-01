@@ -1,0 +1,16 @@
+@use '@/styles/abstracts' as *;
+
+.zone {
+  @include flex(column, $gap: space(3));
+}
+
+// The map's place while it loads, so the list below doesn't jump.
+.loading {
+  height: 340px;
+  border-radius: $radius-lg;
+  background: $color-muted;
+
+  @include up(lg) {
+    height: 480px;
+  }
+}
