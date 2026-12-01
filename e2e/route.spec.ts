@@ -144,6 +144,9 @@ test('a zone drawn on the map picks the stores; the rest show dimmed and go afte
   const map = page.getByRole('region', { name: 'Mapa del recorrido' })
   await expect(map.getByRole('button', { name: /^\d+\. / })).toHaveCount(2)
   await expect(map.getByRole('button', { name: /, fuera del recorrido$/ })).toHaveCount(3)
+  // They stay on their store when the map zooms, like the numbered pins.
+  const dot = map.getByRole('button', { name: /, fuera del recorrido$/ }).first()
+  await expect(dot).toHaveCSS('position', 'absolute')
   await expect(page.getByText('En gris, 3 locales que quedaron afuera de este recorrido.')).toBeVisible()
   await expect(page.getByText(/Sumaste/)).toHaveCount(0)
   await page.screenshot({ path: `test-results/route-left-out-${info.project.name}.png`, fullPage: true })

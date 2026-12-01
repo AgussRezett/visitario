@@ -201,8 +201,8 @@
 
 // A store left out this time: a small grey dot, still tappable (44 px area), under the pins.
 .aside {
+  // No `position` here: MapLibre places the marker with its own (absolute).
   @include square(14px);
-  position: relative;
   padding: 0;
   border: 2px solid $color-card;
   border-radius: 50%;
