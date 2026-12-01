@@ -52,10 +52,10 @@ test('without my location: starts at the first store, the closed one last, and t
 
   await page.getByRole('button', { name: 'Aplicar este orden a mi jornada' }).click()
   await expect(page).toHaveURL(/\/s\/workday/)
-  await expect.poll(() => state.visits.map((v) => `${v.id}:${v.sort_order}`).join(' ')).toBe('v1:0 v2:5 v3:2 v4:1 v5:4 v6:6 v7:3')
+  await expect.poll(() => state.visits.map((v) => `${v.id}:${v.sort_order}`).join(' ')).toBe('v1:0 v2:4 v3:2 v4:1 v5:6 v6:5 v7:3')
   const list = info.project.name === 'desktop' ? page.getByRole('table', { name: 'Locales de la jornada' }) : page.getByRole('region', { name: 'Locales' })
   const text = await list.innerText()
-  const places = ['Mas Ahorro', 'Autoservicio Lili', 'Moldes 1365', 'Cabildo 2280', 'Echeverría 1580', 'Amenábar 1260', 'Vidal 2044'].map((p) => text.indexOf(p))
+  const places = ['Mas Ahorro', 'Autoservicio Lili', 'Moldes 1365', 'Cabildo 2280', 'Amenábar 1260', 'Vidal 2044', 'Echeverría 1580'].map((p) => text.indexOf(p))
   expect([...places].sort((a, b) => a - b)).toEqual(places)
 })
 
@@ -107,6 +107,51 @@ test('the route on a street map: numbered stops to tap, the path by streets, the
   await page.goto('/s/route')
   await expect(page.getByRole('region', { name: 'Mapa del recorrido' })).toHaveCount(0)
   await expect(page.getByRole('img', { name: /Croquis del recorrido/ })).toBeVisible()
+})
+
+test('a zone drawn on the map picks the stores; the rest show dimmed and go after the route in the day', async ({ page }, info) => {
+  await page.route('https://tiles.openfreemap.org/**', (route) => route.fulfill({ json: PLAIN_STYLE }))
+  const state = day()
+  await installFakeSupabase(page, state)
+  await page.goto('/s/route')
+  await expect(page.getByText('Locales a visitar · 5 de 5')).toBeVisible()
+
+  // A box over the north half: Tres Arroyos (n 3) and Juramento (n 5) fall inside.
+  const zone = page.getByRole('region', { name: /^Mapa/ })
+  await expect(zone).toBeVisible()
+  await page.getByRole('button', { name: 'Marcar zona' }).click()
+  const box = await zone.boundingBox()
+  if (!box) throw new Error('no map')
+  for (const [x, y] of [[0.05, 0.02], [0.8, 0.02], [0.8, 0.5], [0.05, 0.5]] as const) {
+    await zone.click({ position: { x: box.width * x, y: box.height * y } })
+  }
+  await expect(page.getByText(/Zona de 4 esquinas, con 2 locales adentro/)).toBeVisible()
+  await expect(page.getByText('Locales a visitar · 2 de 5')).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: /Mas Ahorro/ })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: /Amenábar 1260/ })).not.toBeChecked()
+  await page.screenshot({ path: `test-results/route-zone-pick-${info.project.name}.png`, fullPage: true })
+  // Cancelling gives the stores back; a finished zone keeps them.
+  await page.getByRole('button', { name: 'Cancelar' }).click()
+  await expect(page.getByText('Locales a visitar · 5 de 5')).toBeVisible()
+  await page.getByRole('button', { name: 'Marcar zona' }).click()
+  for (const [x, y] of [[0.05, 0.02], [0.8, 0.02], [0.8, 0.5], [0.05, 0.5]] as const) {
+    await zone.click({ position: { x: box.width * x, y: box.height * y } })
+  }
+  await page.getByRole('button', { name: 'Listo' }).click()
+  await expect(page.getByText('Locales a visitar · 2 de 5')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Calcular mejor orden' }).click()
+  const map = page.getByRole('region', { name: 'Mapa del recorrido' })
+  await expect(map.getByRole('button', { name: /^\d+\. / })).toHaveCount(2)
+  await expect(map.getByRole('button', { name: /, fuera del recorrido$/ })).toHaveCount(3)
+  await expect(page.getByText('En gris, 3 locales que quedaron afuera de este recorrido.')).toBeVisible()
+  await expect(page.getByText(/Sumaste/)).toHaveCount(0)
+  await page.screenshot({ path: `test-results/route-left-out-${info.project.name}.png`, fullPage: true })
+
+  await page.getByRole('button', { name: 'Aplicar este orden a mi jornada' }).click()
+  await expect(page).toHaveURL(/\/s\/workday/)
+  // The two of the route first; the rest after, as they were (the finished one stays put).
+  await expect.poll(() => state.visits.map((v) => `${v.id}:${v.sort_order}`).join(' ')).toBe('v1:0 v2:3 v3:2 v4:1 v5:4 v6:5 v7:6')
 })
 
 test('the route calculated stays for the day, without the stretch from the phone', async ({ page, context }) => {
