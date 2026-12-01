@@ -82,6 +82,21 @@ describe('applying the order', () => {
     ])
     expect(applyRouteOrder(day, ['a', 'b', 'c'])).toEqual([])
   })
+
+  it('stores left out of the route go after it, in the order they had', () => {
+    const day = [
+      { id: 'done', sortOrder: 0 },
+      { id: 'x', sortOrder: 1 },
+      { id: 'a', sortOrder: 2 },
+      { id: 'y', sortOrder: 3 },
+      { id: 'b', sortOrder: 4 },
+    ]
+    expect(applyRouteOrder(day, ['b', 'a'], ['x', 'y'])).toEqual([
+      { id: 'b', sortOrder: 1 },
+      { id: 'x', sortOrder: 3 },
+      { id: 'y', sortOrder: 4 },
+    ])
+  })
 })
 
 describe('Google Maps', () => {

@@ -95,14 +95,23 @@ export function planNodes(stops: readonly Stop[], origin: Point | undefined, fir
 
 /**
  * New sort orders for applying a route: the routed visits take the places they already had
- * in the day, in the new order; every other visit stays where it is.
- * Returns only the visits that move.
+ * in the day, in the new order. Visits still to do that were left out of the route (`after`)
+ * share those places too, but go after the route, in the order they had; every other visit
+ * stays where it is. Returns only the visits that move.
  */
-export function applyRouteOrder(day: readonly { id: string; sortOrder: number }[], routeIds: readonly string[]): { id: string; sortOrder: number }[] {
+export function applyRouteOrder(
+  day: readonly { id: string; sortOrder: number }[],
+  routeIds: readonly string[],
+  after: readonly string[] = [],
+): { id: string; sortOrder: number }[] {
   const inRoute = new Set(routeIds)
-  const slots = day.filter((v) => inRoute.has(v.id)).map((v) => v.sortOrder).sort((a, b) => a - b)
+  const later = new Set(after.filter((id) => !inRoute.has(id)))
+  const moving = day.filter((v) => inRoute.has(v.id) || later.has(v.id))
+  const slots = moving.map((v) => v.sortOrder).sort((a, b) => a - b)
+  const rest = moving.filter((v) => later.has(v.id)).sort((a, b) => a.sortOrder - b.sortOrder).map((v) => v.id)
+  const order = [...routeIds.filter((id) => moving.some((v) => v.id === id)), ...rest]
   const current = new Map(day.map((v) => [v.id, v.sortOrder]))
-  return routeIds.flatMap((id, i) => {
+  return order.flatMap((id, i) => {
     const slot = slots[i]
     return slot !== undefined && current.get(id) !== slot ? [{ id, sortOrder: slot }] : []
   })
