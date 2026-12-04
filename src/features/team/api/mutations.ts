@@ -37,6 +37,20 @@ export function useCropPhoto() {
   })
 }
 
+/** A supervisor hands stops not started yet to another activador, the same day. */
+export function useMoveVisits() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: async (p: { visitIds: string[]; to: string }) => {
+      const { data, error } = await supabase.rpc('move_visits', { p_visits: p.visitIds, p_to: p.to })
+      check(error)
+      const row = data?.[0]
+      return { moved: row?.moved ?? 0, already: row?.already ?? 0 }
+    },
+    onSettled: refresh,
+  })
+}
+
 export function useAssign(companyId: string) {
   const refresh = useRefresh()
   return {

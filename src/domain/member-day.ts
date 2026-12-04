@@ -36,3 +36,11 @@ export function stopTiming(s: Pick<DayStop, 'workStatus' | 'arrivedAt' | 'finish
   if (s.workStatus === 'in_progress' && s.arrivedAt) return `Llegó ${formatTime(s.arrivedAt)}`
   return null
 }
+
+/**
+ * A stop the supervisor can hand to another activador: of this day (not an operativo's),
+ * not started yet and without photos. The database checks the same.
+ */
+export function canMove(s: Pick<DayStop, 'workStatus' | 'arrivedAt'> & { workdayId: string; photos: readonly unknown[] }, workdayId: string): boolean {
+  return s.workdayId === workdayId && s.workStatus === 'pending' && s.arrivedAt === null && s.photos.length === 0
+}
