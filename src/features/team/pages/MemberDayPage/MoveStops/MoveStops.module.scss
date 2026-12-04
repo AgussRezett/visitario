@@ -1,0 +1,113 @@
+@use '@/styles/abstracts' as *;
+
+.start {
+  align-self: flex-start;
+}
+
+// While choosing: floats at the bottom while scrolling the list (above the phone's tab bar).
+.bar {
+  @include flex(column, $gap: space(2));
+  position: sticky;
+  bottom: space(3);
+  z-index: 2;
+  padding: space(3) space(3.5);
+  border: 1.5px solid $color-forest;
+  border-radius: $radius-lg;
+  background: $color-card;
+  box-shadow: $shadow-sheet;
+
+  @include dark {
+    border-color: $color-lime;
+  }
+
+  @include up(sm) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.count {
+  @include text(small);
+  margin: 0;
+  font-weight: $weight-bold;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: space(2);
+
+  > * {
+    padding-inline: space(3);
+    white-space: nowrap;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+
+  @include up(sm) {
+    display: flex;
+  }
+}
+
+.people {
+  @include flex(column, $gap: space(2));
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  @include text(label);
+  margin-bottom: space(2);
+  font-weight: $weight-bold;
+  color: $color-ink-muted;
+}
+
+.person {
+  @include flex(row, $gap: space(3), $align: center);
+  @include transition-colors;
+  min-height: 56px;
+  padding: space(2) space(3.5);
+  border: 1px solid $color-line;
+  border-radius: $radius-md;
+  background: $color-card;
+  cursor: pointer;
+
+  input {
+    @include square(20px);
+    flex-shrink: 0;
+    accent-color: $color-forest;
+  }
+
+  @include hover {
+    background: $color-muted;
+  }
+}
+
+.person-on {
+  border-color: $color-forest;
+  background: $color-lime-soft;
+
+  @include dark {
+    border-color: $color-lime;
+    background: $color-muted;
+  }
+}
+
+.person-text {
+  @include flex(column, $gap: space(0.5));
+  min-width: 0;
+}
+
+.person-name {
+  @include truncate;
+  font-weight: $weight-bold;
+}
+
+.person-note {
+  @include text(label);
+  color: $color-ink-subtle;
+}
