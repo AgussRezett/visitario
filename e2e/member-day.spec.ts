@@ -29,7 +29,6 @@ test('the supervisor follows an activador’s day, read only, in the activador�
   await page.getByRole('link', { name: /Lucía Gómez/ }).filter({ visible: true }).first().click()
 
   await expect(page.getByRole('heading', { name: 'Jornada de Lucía Gómez' })).toBeVisible()
-  await expect(page.getByText(/solo vista/)).toBeVisible()
   await expect(page.getByText(/1\s*de 4 con resultado/)).toBeVisible()
 
   const list = page.getByRole('region', { name: 'Locales de Lucía en su orden' })

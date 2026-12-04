@@ -82,6 +82,9 @@ export interface FakeState {
   /** What the route function answers by streets (503 without it) and what it was asked. */
   route?: Row
   routeAsked?: Row[]
+  moved?: Row[]
+  /** The path by streets the route service draws for a fixed order. */
+  fixedLine?: [number, number][]
   /** The day's saved route (route_plan), as save_route_plan left it. */
   routePlan?: Row
   /** What fix_store_location was asked (the activador fixing where a store is). */
