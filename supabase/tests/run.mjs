@@ -1581,6 +1581,51 @@ await expectError('A company cannot lose its last admin', () => as('carla', `upd
   await sys(`update visit set deleted_at = now() where workday_id = $1`, [day])
 }
 
+// ---- Moving stops to another activador (the route was split)
+{
+  const date = '2027-02-04'
+  const from = (await as('martin', `select plan_workday($1, $2, $3) id`, [panda, agus, date]))[0].id
+  await as('martin', `update workday set status = 'published' where id = $1`, [from])
+  const stores = (await sys(`insert into store (company_id, address) select $1, 'Move ' || g from generate_series(1, 5) g returning id`, [panda])).map((r) => r.id)
+  const stop = async (store, order, extra = '') => (await sys(
+    `insert into visit (company_id, workday_id, merchandiser_id, work_date, store_id, added_by, sort_order${extra ? ', work_status, arrived_at' : ''})
+     values ($1, $2, $3, $4, $5, $6, $7${extra}) returning id`, [panda, from, agus, date, store, martin, order]))[0].id
+  const a = await stop(stores[0], 0)
+  const b = await stop(stores[1], 1)
+  const c = await stop(stores[2], 2)
+  const started = await stop(stores[3], 3, ", 'in_progress', now()")
+  const asked = await stop(stores[4], 4)
+  const [{ id: request }] = await sys(`insert into activation_request (company_id, store_id, requested_by, status, visit_id, scheduled_for, scheduled_merchandiser)
+    values ($1, $2, $3, 'scheduled', $4, $5, $6) returning id`, [panda, stores[4], martin, asked, date, agus])
+
+  await expectError('Only stops not started yet move', () => as('carla', `select * from move_visits($1, $2)`, [[a, started], luciaId]), /not started/)
+  await expectError('An activador cannot move stops', () => as('agus', `select * from move_visits($1, $2)`, [[a], luciaId]), /supervisor/)
+  await expectError('A supervisor only hands them to someone they see', () => as('martin', `select * from move_visits($1, $2)`, [[a], luciaId]), /not found/)
+  await expectError('Another company never moves them', () => as('beto', `select * from move_visits($1, $2)`, [[a], luciaId]), /not found/)
+  await expectError('Not to the same activador', () => as('martin', `select * from move_visits($1, $2)`, [[a], agus]), /already/)
+
+  // Lucía's day already has one of those stores, and no day yet: it is created, published like Agus's.
+  const [moved] = await as('carla', `select * from move_visits($1, $2)`, [[c, a, asked], luciaId])
+  const to = moved.target_workday
+  check('An admin moves stops to anyone of the company', moved.moved === 3 && moved.already === 0)
+  check('…the other day is created, published like the first', (await sys(`select status from workday where id = $1`, [to]))[0].status === 'published')
+  const there = await sys(`select store_id, sort_order, merchandiser_id, added_by from visit where workday_id = $1 and deleted_at is null order by sort_order`, [to])
+  check('…in the order they had', JSON.stringify(there.map((r) => r.store_id)) === JSON.stringify([stores[0], stores[2], stores[4]]) && there.every((r) => r.merchandiser_id === luciaId))
+  check('…and they leave the first day', (await sys(`select id from visit where workday_id = $1 and deleted_at is null order by sort_order`, [from])).map((r) => r.id).join() === [b, started].join())
+  const req = (await sys(`select status, visit_id, scheduled_merchandiser from activation_request where id = $1`, [request]))[0]
+  check('A seller’s request scheduled for a stop follows it', req.status === 'scheduled' && req.scheduled_merchandiser === luciaId && req.visit_id !== asked && req.visit_id !== null)
+
+  // Back to Agus, by his supervisor once Lucía is in his team: one store is already in his day.
+  await sys(`update membership set team_id = (select team_id from membership where person_id = $1 and company_id = $2) where person_id = $3 and company_id = $2`, [agus, panda, luciaId])
+  await sys(`insert into visit (company_id, workday_id, merchandiser_id, work_date, store_id, added_by) values ($1, $2, $3, $4, $5, $6)`, [panda, from, agus, date, stores[0], martin])
+  const back = (await sys(`select id from visit where workday_id = $1 and deleted_at is null order by sort_order`, [to])).map((r) => r.id)
+  const [again] = await as('martin', `select * from move_visits($1, $2)`, [back, agus])
+  check('A supervisor moves stops within the team; a store already there is not added twice', again.moved === 2 && again.already === 1 && again.target_workday === from)
+  check('…and the day left has none of them', (await sys(`select count(*)::int n from visit where workday_id = $1 and deleted_at is null`, [to]))[0].n === 0)
+  await sys(`update membership set team_id = $1 where person_id = $2 and company_id = $3`, [south, luciaId, panda])
+  await sys(`update visit set deleted_at = now() where workday_id in ($1, $2)`, [from, to])
+}
+
 // ---- Problems reported from the app
 {
   const asService = async (sql, params = []) => {

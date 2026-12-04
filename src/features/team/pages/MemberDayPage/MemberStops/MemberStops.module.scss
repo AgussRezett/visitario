@@ -138,3 +138,36 @@
 .go {
   color: $color-ink-subtle;
 }
+
+// Choosing stops to hand to someone else: the whole row toggles its checkbox.
+.pick {
+  @include transition-colors;
+  cursor: pointer;
+
+  @include hover {
+    background: $color-muted;
+  }
+}
+
+.picked {
+  outline: 2px solid $color-forest;
+  outline-offset: -2px;
+  background: $color-lime-soft;
+
+  @include dark {
+    outline-color: $color-lime;
+    background: $color-muted;
+  }
+}
+
+.check {
+  @include square(20px);
+  flex-shrink: 0;
+  margin-top: space(1);
+  accent-color: $color-forest;
+}
+
+// Started or done: it stays, so it reads as out of the choice.
+.locked {
+  opacity: 0.55;
+}

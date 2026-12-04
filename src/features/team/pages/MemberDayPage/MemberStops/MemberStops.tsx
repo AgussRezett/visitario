@@ -26,10 +26,19 @@ interface MemberStopsProps {
   /** The activador's first name, for the copy. */
   member: string
   operationStops: Set<string>
+  /** Choosing stops to hand to another activador: rows become checkboxes. */
+  picking?: Picking | null
+}
+
+export interface Picking {
+  chosen: Set<string>
+  /** Only stops not started yet can go. */
+  can: (v: Visit) => boolean
+  onToggle: (id: string) => void
 }
 
 /** An activador's stores in their own order, read-only: where they are, what is next, what is done. */
-export function MemberStops({ stops, filter, onFilter, member, operationStops }: MemberStopsProps) {
+export function MemberStops({ stops, filter, onFilter, member, operationStops, picking = null }: MemberStopsProps) {
   const here = useRouterState({ select: (r) => r.location.href })
   const todo = stops.filter((v) => !isVisited(v.workStatus)).length
   const focus = dayFocus(stops)
@@ -76,10 +85,25 @@ export function MemberStops({ stops, filter, onFilter, member, operationStops }:
                 </span>
                 <span className={styles.end}>
                   <StatusChip work={v.workStatus} review={v.reviewStatus} />
-                  <ChevronRight size={18} aria-hidden className={styles.go} />
+                  {picking ? null : <ChevronRight size={18} aria-hidden className={styles.go} />}
                 </span>
               </>
             )
+            if (picking) {
+              const can = picking.can(v)
+              return (
+                <li key={v.id}>
+                  {can ? (
+                    <label className={clsx(styles.item, styles.pick, picking.chosen.has(v.id) && styles.picked)}>
+                      <input type="checkbox" className={styles.check} checked={picking.chosen.has(v.id)} onChange={() => picking.onToggle(v.id)} aria-label={`Pasar ${v.store.name ?? v.store.address}`} />
+                      {body}
+                    </label>
+                  ) : (
+                    <div className={clsx(styles.item, styles.locked)}>{body}</div>
+                  )}
+                </li>
+              )
+            }
             return (
               <li key={v.id}>
                 {/* Finished visits open in Revisión; the rest open the store in the directory. */}

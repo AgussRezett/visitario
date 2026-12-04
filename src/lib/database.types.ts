@@ -2469,6 +2469,10 @@ export type Database = {
         Args: { p_workday: string }
         Returns: { removed: number; kept: number }[]
       }
+      move_visits: {
+        Args: { p_to: string; p_visits: string[] }
+        Returns: { already: number; moved: number; target_workday: string }[]
+      }
       set_photo_crop: {
         Args: { p_crop: number[] | null; p_photo: string }
         Returns: undefined

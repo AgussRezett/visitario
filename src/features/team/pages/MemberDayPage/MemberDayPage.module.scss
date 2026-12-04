@@ -217,3 +217,10 @@
   @extend %dot;
   background: $color-forest;
 }
+
+// "Ver su jornada" inside the banner after moving stops.
+.inline-link {
+  font-weight: $weight-bold;
+  color: inherit;
+  text-decoration: underline;
+}

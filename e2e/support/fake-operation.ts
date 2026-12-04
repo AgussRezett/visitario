@@ -1,4 +1,5 @@
 import type { FakeState, Row } from './fake-state'
+import { moveVisits } from './fake-move'
 
 interface Ctx {
   path: string
@@ -16,6 +17,7 @@ export async function handleOperation({ path, url, state, json, body }: Ctx): Pr
   }
   const record = (fn: string) => (state.operationCalls ??= []).push({ fn, ...body() })
   if (path.endsWith('/membership') && url.searchParams.has('roles')) return send(state.teammates ?? [])
+  if (path.endsWith('/rpc/move_visits')) return send(moveVisits(state, body()))
   if (path.endsWith('/rpc/day_operations')) return send(state.operations ?? [])
   if (path.endsWith('/rpc/create_operation')) {
     record('create')

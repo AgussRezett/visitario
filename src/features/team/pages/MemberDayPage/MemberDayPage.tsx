@@ -2,7 +2,7 @@ import { Suspense, useState } from 'react'
 import clsx from 'clsx'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { CalendarPlus, ChevronLeft, ChevronRight, Eye, Map as MapIcon, Users } from 'lucide-react'
+import { CalendarPlus, ChevronLeft, ChevronRight, Map as MapIcon, Users } from 'lucide-react'
 import { addDays, formatLongDate, todayInArgentina } from '@/domain/dates'
 import { agoText, lastActivityText } from '@/domain/team'
 import { follow, whereabouts, type StopTimes } from '@/domain/tracking'
@@ -20,6 +20,10 @@ import { useOperationDay } from '@/features/operation/useOperationDay'
 import { RouteSketch } from '@/features/route/pages/RoutePage/RouteSketch'
 import { StreetMap } from '@/features/route/pages/RoutePage/StreetMap'
 import { MemberStops, type MemberFilter } from './MemberStops'
+import { MoveStops } from './MoveStops'
+import { canMove } from '@/domain/member-day'
+import { useDayLine } from '@/features/route/useDayLine'
+import type { TeamMember } from '@/domain/team'
 import styles from './MemberDayPage.module.scss'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
 import { LocalBoundary } from '@/features/errors/components/LocalBoundary'
@@ -27,8 +31,9 @@ import { dayPositionsQuery } from '@/features/tracking/api'
 import { FollowStatus } from '@/features/tracking/components/FollowStatus'
 
 /**
- * An activador's day as their supervisor sees it: read-only, in the activador's own order,
- * with what is done, where they are and what comes next, on the map too.
+ * An activador's day as their supervisor sees it, in the activador's own order, with what
+ * is done, where they are and what comes next, on the map too. The work is theirs: from here
+ * the supervisor only hands stops not started yet to someone else.
  */
 export function MemberDayPage({ personId, date: requested }: { personId: string; date?: string }) {
   const ctx = useWorkContext()
@@ -55,7 +60,7 @@ export function MemberDayPage({ personId, date: requested }: { personId: string;
         <div className={styles.titles}>
           {member ? <PersonAvatar personId={personId} firstName={member.firstName} lastName={member.lastName} size={48} /> : null}
           <div>
-            <span className={styles.eyebrow}><Eye size={14} aria-hidden />{formatLongDate(date)} · solo vista</span>
+            <span className={styles.eyebrow}>{formatLongDate(date)}</span>
             <h1 className={styles.title}>{member ? `Jornada de ${member.firstName} ${member.lastName}` : team.isPending ? 'Jornada' : 'Jornada del activador'}</h1>
           </div>
         </div>
@@ -79,7 +84,7 @@ export function MemberDayPage({ personId, date: requested }: { personId: string;
         </section>
       ) : (
         <Refreshing active={workday.isPlaceholderData || team.isPlaceholderData}>
-          <MemberDay companyId={companyId} personId={personId} workday={workday.data} first={first}
+          <MemberDay companyId={companyId} personId={personId} workday={workday.data} first={first} team={team.data ?? []}
             activity={member ? lastActivityText(member.lastActivityAt, new Date()) + (member.lastActivityAt && member.lastPlace ? ` · ${member.lastPlace}` : '') : null} />
         </Refreshing>
       )}
@@ -93,12 +98,19 @@ interface MemberDayProps {
   workday: Workday
   first: string
   activity: string | null
+  /** Who else could take stops of this day. */
+  team: TeamMember[]
 }
 
 /** The day itself, once there is one: progress, the stops in order and the map. */
-function MemberDay({ companyId, personId, workday, first, activity }: MemberDayProps) {
+function MemberDay({ companyId, personId, workday, first, activity, team }: MemberDayProps) {
   const day = useOperationDay(companyId, personId, workday, workday.workDate)
   const [filter, setFilter] = useState<MemberFilter>('all')
+  // Stops checked to hand to another activador (null: not choosing).
+  const [chosen, setChosen] = useState<Set<string> | null>(null)
+  const [moved, setMoved] = useState<{ text: string; personId: string } | null>(null)
+  // The same path by streets the activador sees, not straight lines.
+  const path = useDayLine(workday.id, day.visits ?? [])
   // Where they are: live today, the path they walked another day.
   const live = workday.workDate === todayInArgentina()
   const positions = useQuery({ ...dayPositionsQuery(workday.id), enabled: workday.status !== 'draft', refetchInterval: live ? 15_000 : false })
@@ -120,6 +132,11 @@ function MemberDay({ companyId, personId, workday, first, activity }: MemberDayP
   const stops = day.visits ?? []
   const progress = workdayProgress(stops)
   const located = stops.filter((v) => v.store.lat !== null && v.store.lng !== null)
+  const movable = stops.filter((v) => canMove(v, workday.id)).map((v) => v.id)
+  const move = (
+    <MoveStops movable={movable} chosen={chosen} onChosen={(c) => { setMoved(null); setChosen(c) }} personId={personId} first={first} team={team}
+      onDone={(text, to) => setMoved({ text, personId: to })} />
+  )
 
   return (
     <div className={styles.layout}>
@@ -131,7 +148,23 @@ function MemberDay({ companyId, personId, workday, first, activity }: MemberDayP
           {activity ? <span className={styles.activity}>{activity}</span> : null}
         </div>
         {stops.length ? (
-          <MemberStops stops={stops} filter={filter} onFilter={setFilter} member={first} operationStops={day.operationStops} />
+          <>
+            {moved ? (
+              <Banner tone="ok">
+                {moved.text}{' '}
+                <Link to="/s/today/$personId" params={{ personId: moved.personId }} search={{ date: workday.workDate }} className={styles.inlineLink}>Ver su jornada</Link>
+              </Banner>
+            ) : null}
+            {chosen ? null : move}
+            <MemberStops stops={stops} filter={filter} onFilter={setFilter} member={first} operationStops={day.operationStops}
+              picking={chosen ? { chosen, can: (v) => canMove(v, workday.id), onToggle: (id) => setChosen((c) => {
+                const next = new Set(c)
+                if (next.has(id)) next.delete(id)
+                else next.add(id)
+                return next
+              }) } : null} />
+            {chosen ? move : null}
+          </>
         ) : (
           <p className={styles.empty}>La jornada de {first} está abierta y todavía no tiene locales.</p>
         )}
@@ -151,7 +184,7 @@ function MemberDay({ companyId, personId, workday, first, activity }: MemberDayP
           {mapOpen ? (
             located.length || tracker ? (
               <LocalBoundary what="el mapa"><Suspense fallback={<RouteSketch stops={located} origin={null} />}>
-                <StreetMap stops={stops} origin={null} line={null} mode="walking" progress tracker={tracker} />
+                <StreetMap stops={stops} origin={null} line={path.line} mode={path.mode} progress tracker={tracker} />
               </Suspense></LocalBoundary>
             ) : (
               <p className={styles.empty}>Ningún local de la jornada tiene ubicación todavía.</p>

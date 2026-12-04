@@ -38,7 +38,7 @@ export async function handleAdmin({ path, url, req, route, state, json, body }: 
     if (path.endsWith('/functions/v1/route')) {
       const b = body()
       ;(state.routeAsked ??= []).push(b)
-      if (b.fixed && state.route) return done(json({ ids: (b.stops as Row[]).map((s) => s.id), km: 7.3, minutes: 25, line: [] }))
+      if (b.fixed && state.route) return done(json({ ids: (b.stops as Row[]).map((s) => s.id), km: 7.3, minutes: 25, line: state.fixedLine ?? [] }))
       return done(state.route ? json(state.route) : json({ error: 'not_configured' }, 503))
     }
     if (path.endsWith('/functions/v1/photos/file')) {
