@@ -120,6 +120,8 @@ test('a visit cannot end without the storefront photo and the store’s answer',
   await page.keyboard.press('Escape')
   await expect(page.getByRole('alertdialog', { name: '¿Terminar la visita?' })).toBeHidden()
   expect(state.visits[0]?.work_status).toBe('in_progress')
+  // A statistic added afterwards, without undoing it, will be in its history (the history is read once finished).
+  state.events = [{ id: 1, visit_id: state.visits[0]?.id, kind: 'edited', to_value: 'metrics', occurred_at: '2026-10-12T19:05:00Z', actor_id: 'p1' }]
   await finish.click()
   await page.getByRole('button', { name: 'Sí, terminar' }).click()
   await expect(page).toHaveURL(/\/s\/workday/)
@@ -127,8 +129,6 @@ test('a visit cannot end without the storefront photo and the store’s answer',
 
   // Finished by mistake (and approved on its own): undone, back to in progress, after asking.
   Object.assign(state.visits[0] ?? {}, { review_status: 'approved', auto_approved: true })
-  // A statistic added afterwards, without undoing it, is in its history.
-  state.events = [{ id: 1, visit_id: state.visits[0]?.id, kind: 'edited', to_value: 'metrics', occurred_at: '2026-10-12T19:05:00Z', actor_id: 'p1' }]
   // In the app, from the day (a reload would bring back the phone's cached copy for a few seconds).
   await page.getByRole('link', { name: /Tres Arroyos 762/ }).filter({ visible: true }).first().click()
   const undo = page.getByRole('button', { name: 'Deshacer terminada' }).filter({ visible: true }).first()
