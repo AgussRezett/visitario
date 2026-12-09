@@ -53,12 +53,7 @@ export default function PointsMap({ points, paint, zones, selectedId, onSelect, 
         center: CENTER,
         zoom: 11,
         attributionControl: { compact: true },
-        // On a phone, one finger scrolls the page; two move the map.
-        cooperativeGestures: window.matchMedia('(pointer: coarse)').matches,
         locale: {
-          'CooperativeGesturesHandler.WindowsHelpText': 'Usá Ctrl + scroll para acercar el mapa',
-          'CooperativeGesturesHandler.MacHelpText': 'Usá ⌘ + scroll para acercar el mapa',
-          'CooperativeGesturesHandler.MobileHelpText': 'Usá dos dedos para mover el mapa',
           'NavigationControl.ZoomIn': 'Acercar',
           'NavigationControl.ZoomOut': 'Alejar',
           'NavigationControl.ResetBearing': 'Volver al norte',

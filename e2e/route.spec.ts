@@ -102,6 +102,15 @@ test('the route on a street map: numbered stops to tap, the path by streets, the
   await expect(page.getByRole('link', { name: 'Ir con Google Maps' })).toBeVisible()
   await page.screenshot({ path: `test-results/route-map-${info.project.name}.png`, fullPage: true })
 
+  // Where I am, live, on my own route: the route is seen first; following is asked for.
+  await expect(map.getByRole('img', { name: /^Tu ubicación, / })).toBeVisible()
+  const here = page.getByRole('button', { name: 'Dónde estoy' })
+  await expect(here).toHaveAttribute('aria-pressed', 'false')
+  await here.click()
+  await expect(page.getByRole('button', { name: 'Siguiendo tu ubicación' })).toHaveAttribute('aria-pressed', 'true')
+  await page.keyboard.press('Escape')
+  await page.screenshot({ path: `test-results/route-here-${info.project.name}.png`, fullPage: true })
+
   // Without the map service: the sketch, never a blank box.
   mapUp = false
   await page.goto('/s/route')
