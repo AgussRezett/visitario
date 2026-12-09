@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import maplibregl from 'maplibre-gl'
 import styles from './StreetMap.module.scss'
 
-/** Someone followed live on the map: a supervisor watching an activador. */
+/** Someone followed live on the map: a supervisor watching an activador, or the activador themselves. */
 export interface Tracked {
   name: string
   lat: number
@@ -19,11 +19,12 @@ const FOLLOW_ZOOM = 16
 
 /**
  * Draws the person and their path, and follows them as they move, like a maps app: until
- * whoever watches drags the map; `center` starts following again.
+ * whoever watches drags the map; `center` starts following again. On one's own map (`self`)
+ * it is the "you are here" dot, and it only follows once asked: the route is seen first.
  */
-export function useTracker(map: maplibregl.Map | null, tracker: Tracked | null) {
+export function useTracker(map: maplibregl.Map | null, tracker: Tracked | null, self = false) {
   const marker = useRef<maplibregl.Marker | null>(null)
-  const [following, setFollowing] = useState(true)
+  const [following, setFollowing] = useState(!self)
 
   // The dashed line to the next stop, once per map. (No path walked: only where they are.)
   useEffect(() => {
@@ -63,9 +64,9 @@ export function useTracker(map: maplibregl.Map | null, tracker: Tracked | null) 
       marker.current = new maplibregl.Marker({ element: dot }).setLngLat([tracker.lng, tracker.lat]).addTo(map)
     }
     const dot = marker.current.getElement()
-    dot.className = `${styles.tracker ?? ''} ${tracker.stale ? styles.trackerStale ?? '' : ''}`.trim()
-    dot.textContent = tracker.name.slice(0, 1).toUpperCase()
-    dot.setAttribute('aria-label', `${tracker.name}, ${tracker.seen}`)
+    dot.className = [styles.tracker, self && styles.trackerSelf, tracker.stale && styles.trackerStale].filter(Boolean).join(' ')
+    dot.textContent = self ? '' : tracker.name.slice(0, 1).toUpperCase()
+    dot.setAttribute('aria-label', self ? `Tu ubicación, ${tracker.seen}` : `${tracker.name}, ${tracker.seen}`)
     marker.current.setLngLat([tracker.lng, tracker.lat])
     if (following) {
       // On the way: them and where they are headed; otherwise close up on them.

@@ -10,6 +10,8 @@ import { RouteStops } from './RouteStops'
 import { StreetMap } from './StreetMap'
 import styles from './RoutePage.module.scss'
 import { LocalBoundary } from '@/features/errors/components/LocalBoundary'
+import { useHere } from '@/features/tracking/useHere'
+import { agoText } from '@/domain/team'
 
 export interface RoutePlan {
   ids: string[]
@@ -46,10 +48,15 @@ interface RouteResultProps {
   onReorder: (ids: string[]) => void
 }
 
+/** Without a new position for this long, the dot greys out. */
+const STALE_MS = 2 * 60_000
+
 const km = (n: number) => n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 /** The suggested order, the Maps legs and applying it to the day (wireframes A08, AD08). */
 export function RouteResult({ plan, visits, leftOut, mode, origin, fromOrigin, lastId, refining, savedAt, canRecalculate, onBack, onRecalculate, onApply, onReorder }: RouteResultProps) {
+  // Where the activador is now, on their own map, while there is one.
+  const here = useHere(Boolean(plan))
   if (!plan) {
     return (
       <section className={clsx(styles.card, styles.waiting)} aria-label="Orden sugerido">
@@ -69,6 +76,14 @@ export function RouteResult({ plan, visits, leftOut, mode, origin, fromOrigin, l
   const others = visits.filter((v) => inRoute(v) && v.store.lat !== null && v.store.lng !== null && !plan.ids.includes(v.id))
   // Of those, the ones added after it was calculated (the rest were unchecked on purpose).
   const outside = others.filter((v) => !leftOut.includes(v.id)).length
+  // Not at a store: the dashed line goes to the next one.
+  const next = left.some((v) => v.workStatus === 'in_progress') ? null : left.find((v) => v.store.lat !== null && v.store.lng !== null) ?? null
+  const now = Date.now()
+  const me = here ? {
+    name: 'Vos', lat: here.lat, lng: here.lng,
+    ahead: next ? [next.store.lng as number, next.store.lat as number] as [number, number] : null,
+    stale: now - here.at > STALE_MS, seen: agoText(new Date(here.at).toISOString(), new Date(now)),
+  } : null
   const legs = mapsLegs(left.map((v) => placeQuery(v.store)), mode, origin ?? undefined, MAPS_STOPS)
   const how = [
     `${stops.length} ${stops.length === 1 ? 'local' : 'locales'}`,
@@ -109,7 +124,7 @@ export function RouteResult({ plan, visits, leftOut, mode, origin, fromOrigin, l
       {outside ? <p className={styles.help}>{outside === 1 ? 'Sumaste 1 local después de calcularlo: recalculá para ubicarlo.' : `Sumaste ${outside} locales después de calcularlo: recalculá para ubicarlos.`}</p> : null}
 
       <LocalBoundary what="el mapa"><Suspense fallback={<RouteSketch stops={stops} origin={origin} />}>
-        <StreetMap stops={stops} others={others} origin={origin} line={plan.line} mode={mode} progress />
+        <StreetMap stops={stops} others={others} origin={origin} line={plan.line} mode={mode} progress self tracker={me} />
       </Suspense></LocalBoundary>
 
       {others.length ? <p className={styles.help}>{others.length === 1 ? 'En gris, 1 local que quedó afuera de este recorrido.' : `En gris, ${others.length} locales que quedaron afuera de este recorrido.`}</p> : null}

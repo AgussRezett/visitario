@@ -26,6 +26,8 @@ interface StreetMapProps {
   progress?: boolean
   /** Someone followed live (a supervisor watching an activador's day). */
   tracker?: Tracked | null
+  /** The tracker is whoever looks at the map: their own dot, followed only when asked. */
+  self?: boolean
 }
 
 const TONE: Record<StopTone, string | undefined> = {
@@ -42,7 +44,7 @@ const TONE: Record<StopTone, string | undefined> = {
  * The route on a real street map: numbered stops to tap, zoom, and the path between them.
  * The map loads once; a new order (dragged by hand) redraws the line and the pins in place.
  */
-export default function StreetMap({ stops, others = [], origin, line, mode, progress = false, tracker = null }: StreetMapProps) {
+export default function StreetMap({ stops, others = [], origin, line, mode, progress = false, tracker = null, self = false }: StreetMapProps) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<maplibregl.Map | null>(null)
   const markers = useRef<maplibregl.Marker[]>([])
@@ -64,15 +66,10 @@ export default function StreetMap({ stops, others = [], origin, line, mode, prog
       m = new maplibregl.Map({
         container: el,
         style: dark ? STYLE.dark : STYLE.light,
-        bounds: bounds([...path, ...[...located, ...aside].map((v) => [v.store.lng as number, v.store.lat as number] as [number, number]), ...(tracker ? [[tracker.lng, tracker.lat] as [number, number]] : [])]),
+        bounds: bounds([...path, ...[...located, ...aside].map((v) => [v.store.lng as number, v.store.lat as number] as [number, number]), ...(tracker && !self ? [[tracker.lng, tracker.lat] as [number, number]] : [])]),
         fitBoundsOptions: { padding: 48, maxZoom: 16 },
         attributionControl: { compact: true },
-        // On a phone, one finger scrolls the page; two move the map.
-        cooperativeGestures: window.matchMedia('(pointer: coarse)').matches,
         locale: {
-          'CooperativeGesturesHandler.WindowsHelpText': 'Usá Ctrl + scroll para acercar el mapa',
-          'CooperativeGesturesHandler.MacHelpText': 'Usá ⌘ + scroll para acercar el mapa',
-          'CooperativeGesturesHandler.MobileHelpText': 'Usá dos dedos para mover el mapa',
           'NavigationControl.ZoomIn': 'Acercar',
           'NavigationControl.ZoomOut': 'Alejar',
           'NavigationControl.ResetBearing': 'Volver al norte',
@@ -144,7 +141,7 @@ export default function StreetMap({ stops, others = [], origin, line, mode, prog
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `drawn` says what changed
   }, [drawn, ready, failed])
 
-  const live = useTracker(ready ? map.current : null, tracker)
+  const live = useTracker(ready ? map.current : null, tracker, self)
 
   if (failed) return <RouteSketch stops={stops} origin={origin} />
   const missing = stops.length - located.length
@@ -154,7 +151,7 @@ export default function StreetMap({ stops, others = [], origin, line, mode, prog
         <div ref={box} className={styles.map} role="region" aria-label="Mapa del recorrido" />
         {tracker ? (
           <button type="button" className={clsx(styles.follow, live.following && styles.following)} aria-pressed={live.following} onClick={live.center}>
-            <LocateFixed size={18} aria-hidden />{live.following ? `Siguiendo a ${tracker.name}` : `Centrar en ${tracker.name}`}
+            <LocateFixed size={18} aria-hidden />{self ? (live.following ? 'Siguiendo tu ubicación' : 'Dónde estoy') : live.following ? `Siguiendo a ${tracker.name}` : `Centrar en ${tracker.name}`}
           </button>
         ) : null}
       </div>
