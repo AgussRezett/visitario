@@ -5,7 +5,11 @@ import { PHOTO_MAX_SIDE, PHOTO_QUALITY } from '@/domain/image'
 import { markReady } from '@/features/workday/api/photos'
 import { encodeJpeg } from './encode'
 import { focusPoint, shotSize, type Turn } from './frame'
+import { activeLens, lensesFor, readCaps, type Lens } from './controls'
+import { CameraControls } from './CameraControls'
+import { useCameraControls } from './useCameraControls'
 import { useTurn } from './useMotion'
+import { usePinch } from './usePinch'
 import styles from './CameraSheet.module.scss'
 
 interface CameraSheetProps {
@@ -19,9 +23,6 @@ interface CameraSheetProps {
 }
 
 type State = 'starting' | 'live' | 'blocked'
-
-/** What the browser's camera may let us do: not every phone lets a page choose the focus. */
-type FocusCaps = { focusMode?: string[]; pointsOfInterest?: unknown }
 
 /**
  * One canvas for every shot, kept: a new one per photo piled up until the browser collected
@@ -82,12 +83,18 @@ export function CameraSheet({ facing: initial, onShot, onClose, onFallback }: Ca
   const video = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
   const [facing, setFacing] = useState(initial)
+  // A lens chosen that is its own camera (iPhone's 0.5x); null: the one for `facing`.
+  const [device, setDevice] = useState<{ id: string; zoom: number | null } | null>(null)
   const [state, setState] = useState<State>('starting')
   const [canSwitch, setCanSwitch] = useState(false)
   const [shooting, setShooting] = useState(false)
-  const [canFocus, setCanFocus] = useState(false)
+  const [track, setTrack] = useState<MediaStreamTrack | null>(null)
+  const [lenses, setLenses] = useState<Lens[]>([])
   const [ring, setRing] = useState<{ x: number; y: number; at: number } | null>(null)
   const turn = useTurn()
+  const controls = useCameraControls(track, device?.zoom ?? null)
+  const canFocus = controls.caps.tapFocus
+  const pinch = usePinch(controls.zoom, controls.setZoom)
 
   useEffect(() => {
     const d = dialog.current
@@ -98,23 +105,28 @@ export function CameraSheet({ facing: initial, onShot, onClose, onFallback }: Ca
     let alive = true
     const el = video.current
     setState('starting')
+    setTrack(null)
+    const which = device ? { deviceId: { exact: device.id } } : { facingMode: { ideal: facing } }
     navigator.mediaDevices
-      .getUserMedia({ audio: false, video: { facingMode: { ideal: facing }, width: { ideal: 1600 }, height: { ideal: 1200 } } })
+      .getUserMedia({ audio: false, video: { ...which, width: { ideal: 1600 }, height: { ideal: 1200 } } })
       .then(async (s) => {
         if (!alive) return s.getTracks().forEach((t) => t.stop())
         stream.current = s
-        // Focus by itself where the phone lets the page ask for it; a tap picks the point.
-        const track = s.getVideoTracks()[0]
-        const caps = (track?.getCapabilities?.() ?? {}) as FocusCaps
-        if (caps.focusMode?.includes('continuous')) void track?.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => null)
-        setCanFocus(Boolean(caps.pointsOfInterest) || Boolean(caps.focusMode?.includes('single-shot')))
+        const live = s.getVideoTracks()[0] ?? null
         if (video.current) {
           video.current.srcObject = s
           await video.current.play().catch(() => null)
         }
+        setTrack(live)
         setState('live')
-        const devices = await navigator.mediaDevices.enumerateDevices().catch(() => [])
-        if (alive) setCanSwitch(devices.filter((d) => d.kind === 'videoinput').length > 1)
+        const cameras = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === 'videoinput')
+        if (!alive) return
+        setCanSwitch(cameras.length > 1)
+        // The lenses come from the main rear camera; another lens keeps the list it had.
+        const main = live?.getSettings?.().deviceId
+        if (!device && live && main) {
+          setLenses(facing === 'environment' ? lensesFor({ deviceId: main, zoom: readCaps(live.getCapabilities?.() as Record<string, unknown> ?? {}).zoom }, cameras) : [])
+        }
       })
       .catch(() => alive && setState('blocked'))
     return () => {
@@ -123,7 +135,18 @@ export function CameraSheet({ facing: initial, onShot, onClose, onFallback }: Ca
       stream.current = null
       if (el) el.srcObject = null
     }
-  }, [facing])
+  }, [facing, device])
+
+  const openDevice = track?.getSettings?.().deviceId ?? ''
+  const lensOn = activeLens(lenses, openDevice, controls.zoom)
+  const chooseLens = (l: Lens) => {
+    if (l.deviceId === openDevice) {
+      if (l.zoom !== null) controls.setZoom(l.zoom)
+      return
+    }
+    // Another camera (a lens of its own, or back to the main one): open it, at that lens's zoom.
+    setDevice({ id: l.deviceId, zoom: l.zoom })
+  }
 
   const shoot = () => {
     const v = video.current
@@ -137,22 +160,23 @@ export function CameraSheet({ facing: initial, onShot, onClose, onFallback }: Ca
     onShot(photo)
   }
 
-  /** Tap to focus there (where the phone allows it). */
+  /** Tap to focus there and keep it (where the phone allows it); a pinch zooms instead. */
   const focusAt = (e: React.PointerEvent<HTMLVideoElement>) => {
+    if (pinch.up(e)) return
     const v = video.current
-    const track = stream.current?.getVideoTracks()[0]
-    if (!v || !track || !canFocus || !v.videoWidth) return
+    if (!v || !canFocus || !v.videoWidth) return
     const box = v.getBoundingClientRect()
     const tap = { x: e.clientX - box.left, y: e.clientY - box.top }
-    const point = focusPoint(tap, box, { width: v.videoWidth, height: v.videoHeight })
     setRing({ ...tap, at: Date.now() })
-    void track.applyConstraints({ advanced: [{ pointsOfInterest: [point], focusMode: 'single-shot' } as MediaTrackConstraintSet] }).catch(() => null)
+    controls.focusAt(focusPoint(tap, box, { width: v.videoWidth, height: v.videoHeight }))
   }
 
   return (
     <dialog ref={dialog} className={styles.camera} aria-label="Cámara" onClose={(e) => e.target === e.currentTarget && onClose()}>
       <div className={styles.view}>
-        <video ref={video} className={styles.video} data-mirror={facing === 'user' || undefined} playsInline muted autoPlay onPointerUp={focusAt} />
+        <video ref={video} className={styles.video} data-mirror={facing === 'user' || undefined} playsInline muted autoPlay
+          onPointerDown={pinch.down} onPointerMove={pinch.move} onPointerUp={focusAt} onPointerCancel={pinch.up} />
+        {state === 'live' ? <CameraControls controls={controls} lenses={lenses} active={lensOn} onLens={chooseLens} /> : null}
         {state === 'live' && !canFocus ? (
           // This browser does not let the page focus: the phone's own camera does.
           <button type="button" className={styles.native} onClick={onFallback}>
@@ -160,7 +184,7 @@ export function CameraSheet({ facing: initial, onShot, onClose, onFallback }: Ca
           </button>
         ) : null}
         {ring ? <span key={ring.at} className={styles.ring} style={{ left: ring.x, top: ring.y }} aria-hidden /> : null}
-        {state === 'live' && (turn || canFocus) ? (
+        {state === 'live' && (turn || canFocus) && controls.focus !== 'locked' ? (
           <p className={styles.tip} data-turn={turn || undefined}>
             {turn ? 'Foto horizontal' : canFocus ? <><Focus size={14} aria-hidden />Tocá para enfocar</> : null}
           </p>
@@ -182,7 +206,7 @@ export function CameraSheet({ facing: initial, onShot, onClose, onFallback }: Ca
           <span className={styles.shutterInner} />
         </button>
         {canSwitch ? (
-          <button type="button" className={styles.round} onClick={() => setFacing((f) => (f === 'user' ? 'environment' : 'user'))} aria-label="Cambiar de cámara">
+          <button type="button" className={styles.round} onClick={() => { setDevice(null); setFacing((f) => (f === 'user' ? 'environment' : 'user')) }} aria-label="Cambiar de cámara">
             <RefreshCw size={22} aria-hidden />
           </button>
         ) : <span className={styles.spacer} aria-hidden />}
