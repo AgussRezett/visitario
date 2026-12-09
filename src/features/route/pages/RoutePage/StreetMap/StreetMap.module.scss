@@ -224,3 +224,8 @@
     border-color: $color-ground;
   }
 }
+
+// One's own position: the small blue dot of any maps app, no letter.
+.tracker-self {
+  @include square(20px);
+}
