@@ -39,9 +39,13 @@ test('Android: lenses, focus fixed by a tap or by hand, the light and the flashl
   await expect(lenses.getByRole('button')).toHaveText(['0.6x', '1x', '2x'])
   await expect(lenses.getByRole('button', { name: 'Lente 1x' })).toHaveAttribute('aria-pressed', 'true')
   expect(await applied(page)).toContainEqual({ focusMode: 'continuous' })
+  await expect(camera.getByText('Fachada')).toBeVisible()
+  // A lens change glides through the zooms in between, and ends exactly on the lens.
   await lenses.getByRole('button', { name: 'Lente 0.6x' }).click()
   await expect(lenses.getByRole('button', { name: 'Lente 0.6x' })).toHaveAttribute('aria-pressed', 'true')
-  expect((await applied(page)).at(-1)).toEqual({ zoom: 0.6 })
+  await expect.poll(async () => (await applied(page)).at(-1)).toEqual({ zoom: 0.6 })
+  const glided = (await applied(page)).map((a) => a.zoom).filter((z): z is number => typeof z === 'number' && z > 0.6 && z < 1)
+  expect(glided.length).toBeGreaterThan(1)
 
   // A tap fixes the focus there: it no longer hunts until "Auto".
   await camera.locator('video').click({ position: { x: 120, y: 260 } })
