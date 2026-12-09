@@ -32,7 +32,7 @@ export function ArrivalSection({ visit: v, busy, urlFor, onArrive, onView }: Arr
         ))}
         {!arrived ? (
           <div className={styles.actions}>
-            <PhotoPicker className={styles.arrive} onPick={onArrive} disabled={busy} label="Marcar llegada con la foto de la fachada">
+            <PhotoPicker className={styles.arrive} onPick={onArrive} disabled={busy} label="Marcar llegada con la foto de la fachada" subject="Fachada">
               <Camera size={20} aria-hidden />
               {busy ? 'Preparando la foto…' : 'Marcar llegada'}
             </PhotoPicker>

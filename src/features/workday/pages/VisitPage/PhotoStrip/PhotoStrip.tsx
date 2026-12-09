@@ -26,7 +26,7 @@ export function PhotoStrip({ visit: v, working, busy, onArrive, onViewStorefront
           <Check size={22} strokeWidth={3} aria-hidden />Fachada
         </button>
       ) : (
-        <PhotoPicker className={styles.cam} onPick={onArrive} disabled={busy} label="Sacar la foto de la fachada">
+        <PhotoPicker className={styles.cam} onPick={onArrive} disabled={busy} label="Sacar la foto de la fachada" subject="Fachada">
           <Camera size={22} aria-hidden />{busy ? 'Preparando…' : 'Fachada'}
         </PhotoPicker>
       )}

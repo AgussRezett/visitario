@@ -17,6 +17,8 @@ interface PhotoPickerProps {
   facing?: 'environment' | 'user'
   className?: string
   label?: string
+  /** What the photo is of ("Fachada", "Antes"), named at the top of the camera. */
+  subject?: string
   disabled?: boolean
   children: ReactNode
 }
@@ -28,7 +30,7 @@ const hasCamera = () => typeof navigator !== 'undefined' && typeof navigator.med
  * phone's camera app can make Android close the browser); the gallery and the desktop use
  * the file picker, which also accepts a dropped image.
  */
-export function PhotoPicker({ onPick, source = 'camera', facing = 'environment', className, label, disabled, children }: PhotoPickerProps) {
+export function PhotoPicker({ onPick, source = 'camera', facing = 'environment', className, label, subject, disabled, children }: PhotoPickerProps) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [camera, setCamera] = useState(false)
@@ -93,6 +95,7 @@ export function PhotoPicker({ onPick, source = 'camera', facing = 'environment',
       {camera ? (
         <CameraSheet
           facing={facing}
+          subject={subject}
           onClose={() => setCamera(false)}
           onShot={(photo) => {
             setCamera(false)

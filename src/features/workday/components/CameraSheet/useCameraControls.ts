@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fit, readCaps, type CameraCaps } from './controls'
 
 export type FocusState = 'auto' | 'locked' | 'manual'
+
+/** How long a lens change glides, as in the phone's camera. */
+const GLIDE_MS = 320
+const easeOut = (t: number) => 1 - (1 - t) ** 3
 
 const NONE: CameraCaps = { zoom: null, tapFocus: false, autoFocus: false, manualFocus: null, exposure: null, torch: false }
 
@@ -17,6 +21,8 @@ export function useCameraControls(track: MediaStreamTrack | null, startZoom: num
   const [distance, setDistance] = useState<number | null>(null)
   const [exposure, setExposureState] = useState(0)
   const [torch, setTorch] = useState(false)
+  // The glide under way: a new one (or a pinch) stops it.
+  const glide = useRef(0)
 
   const apply = useCallback((set: Record<string, unknown>) => {
     if (!track) return Promise.resolve(false)
@@ -41,10 +47,42 @@ export function useCameraControls(track: MediaStreamTrack | null, startZoom: num
 
   const setZoom = useCallback((z: number) => {
     if (!caps.zoom) return
+    glide.current += 1
     const next = fit(z, caps.zoom)
     setZoomState(next)
     void apply({ zoom: next })
   }, [caps.zoom, apply])
+
+  /**
+   * To a lens's zoom, gliding: a step each frame the camera is free (a step still being set
+   * skips the frame), then exactly there. Reduced motion jumps.
+   */
+  const zoomTo = useCallback((z: number) => {
+    const r = caps.zoom
+    if (!r) return
+    const to = fit(z, r)
+    const from = zoom ?? to
+    if (from === to || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return setZoom(to)
+    const id = ++glide.current
+    const start = performance.now()
+    let busy = false
+    const step = (now: number) => {
+      if (glide.current !== id) return
+      const t = Math.min(1, (now - start) / GLIDE_MS)
+      const value = t === 1 ? to : from + (to - from) * easeOut(t)
+      setZoomState(t === 1 ? to : value)
+      if (t === 1) {
+        void apply({ zoom: to })
+        return
+      }
+      if (!busy) {
+        busy = true
+        void apply({ zoom: Math.min(r.max, Math.max(r.min, value)) }).then(() => { busy = false })
+      }
+      requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }, [caps.zoom, zoom, apply, setZoom])
 
   /** Focus (and measure the light) there, and keep it: it no longer hunts. `point` in 0..1. */
   const focusAt = useCallback((point: { x: number; y: number }) => {
@@ -78,7 +116,7 @@ export function useCameraControls(track: MediaStreamTrack | null, startZoom: num
     void apply({ torch: next }).then((ok) => ok && setTorch(next))
   }, [torch, apply])
 
-  return { caps, zoom, setZoom, focus, focusAt, focusAuto, distance, focusBy, exposure, setExposure, torch, toggleTorch }
+  return { caps, zoom, setZoom, zoomTo, focus, focusAt, focusAuto, distance, focusBy, exposure, setExposure, torch, toggleTorch }
 }
 
 export type CameraControls = ReturnType<typeof useCameraControls>
