@@ -37,6 +37,9 @@
   object-fit: contain;
   background: #000;
 
+  // Two fingers zoom the camera, not the page.
+  touch-action: none;
+
   &[data-mirror] {
     transform: scaleX(-1);
   }
@@ -171,7 +174,8 @@
   @include flex(row, $gap: space(1.5), $align: center);
   @include text(label);
   position: absolute;
-  bottom: space(3);
+  // Near the top, under the buttons there: the lenses and the sliders take the bottom.
+  top: calc(space(16) + env(safe-area-inset-top));
   left: 50%;
   margin: 0;
   padding: space(1.5) space(3);
