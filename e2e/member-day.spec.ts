@@ -160,11 +160,11 @@ test('the supervisor sees where the activador is, live, with the path they walke
   if (!box) throw new Error('no map')
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
   if (info.project.name === 'mobile') {
-    // On a phone the map moves with two fingers (one scrolls the page).
+    // On a phone the map moves with one finger, as any maps app.
     const cdp = await page.context().newCDPSession(page)
-    const fingers = (dx: number) => [{ x: x - 30 + dx, y, id: 1 }, { x: x + 30 + dx, y, id: 2 }]
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: fingers(0) })
-    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: fingers(-15 * i) })
+    const finger = (dx: number) => [{ x: x + dx, y, id: 1 }]
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(0) })
+    for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(-15 * i) })
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
   } else {
     await page.mouse.move(x, y)
