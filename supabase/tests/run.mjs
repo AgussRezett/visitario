@@ -624,6 +624,29 @@ await as('agus', `update visit set work_status = 'in_progress' where id = $1`, [
 check('Back to work: unreviewed again', (await sys(`select review_status::text r from visit where id = $1`, [withPhoto]))[0].r === 'unreviewed')
 await as('agus', `update visit set work_status = 'done', consent = 'yes' where id = $1`, [withPhoto])
 check('Finishing it again approves it again', (await sys(`select review_status::text r, auto_approved a from visit where id = $1`, [withPhoto]))[0].a === true)
+
+// Fixing it after finishing, without undoing it: the finish time stays; the change is logged, lightly
+{
+  const before = (await sys(`select finished_at from visit where id = $1`, [withPhoto]))[0].finished_at
+  await sys(`delete from visit_brand where visit_id = $1 and brand_id = $2`, [withPhoto, aperol])
+  await as('agus', `insert into visit_brand (company_id, visit_id, brand_id) values ($1, $2, $3)`, [panda, withPhoto, aperol])
+  await as('agus', `update visit set notes = 'Faltaba una bolsa' where id = $1`, [withPhoto])
+  await as('agus', `update visit set notes = 'Faltaban dos bolsas' where id = $1`, [withPhoto])
+  const after = (await sys(`select finished_at, work_status::text w, review_status::text r from visit where id = $1`, [withPhoto]))[0]
+  check('An auto-approved finished visit takes a brand without undoing it', after.w === 'done' && after.r === 'approved')
+  check('…and keeps the time it was finished', String(after.finished_at) === String(before))
+  const edits = await sys(`select to_value, actor_id from visit_event where visit_id = $1 and kind = 'edited' order by id`, [withPhoto])
+  check('Each kind of change after finishing is logged once, by whom', edits.map((e) => e.to_value).join() === 'brands,notes' && edits.every((e) => e.actor_id === agus))
+  check('An activador sees the log of their visit', (await as('agus', `select count(*)::int n from visit_event where visit_id = $1 and kind = 'edited'`, [withPhoto]))[0].n === 2)
+  check('Another company does not', (await as('beto', `select count(*)::int n from visit_event where visit_id = $1`, [withPhoto]))[0].n === 0)
+  // Not while working: only changes once finished count.
+  const working = (await sys(`select count(*)::int n from visit_event where kind = 'edited' and visit_id = $1`, [v1]))[0].n
+  check('Changes while working are not logged as edits', working === 0)
+  // A supervisor's approval still locks it.
+  await sys(`update visit set auto_approved = false, reviewed_by = $2 where id = $1`, [withPhoto, martin])
+  await expectError('A visit a supervisor approved stays locked', () => as('agus', `delete from visit_brand where visit_id = $1`, [withPhoto]), /approved visit is locked/)
+  await sys(`update visit set auto_approved = true, reviewed_by = null where id = $1`, [withPhoto])
+}
 await as('carla', `update membership set auto_approve = false where id = $1`, [agusMembership])
 
 // Reviewing one's own visits: only who also supervises or runs the company

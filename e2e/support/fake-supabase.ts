@@ -181,7 +181,7 @@ export async function installFakeSupabase(page: Page, state: FakeState, role: 'm
       }
       return json((state.comments ?? []).filter((c) => matches(c, url.searchParams)))
     }
-    if (path.endsWith('/visit_event')) return json([])
+    if (path.endsWith('/visit_event')) return json((state.events ?? []).filter((e) => matches(e, url.searchParams)))
 
     // ---- Import
     if (path.endsWith('/import_format')) return json((state.formats ?? []).filter((f) => matches(f, url.searchParams)))
