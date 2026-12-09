@@ -1,5 +1,8 @@
 import { useNavigate } from '@tanstack/react-router'
-import { AlertTriangle, Check, Clock, RefreshCw, Undo2 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { editsAfterFinish } from '@/domain/visit-edits'
+import { visitEventsQuery } from '@/features/workday/api/comments'
+import { AlertTriangle, Check, Clock, PencilLine, RefreshCw, Undo2 } from 'lucide-react'
 import { formatTime } from '@/domain/dates'
 import { canReopen, finishCheck, isLocked, isVisited, staleSoon, WORK_STATUS_LABEL } from '@/domain/visit'
 import { Banner } from '@/ui/Banner'
@@ -27,6 +30,10 @@ export function FinishBar({ visit: v, actions, back }: { visit: Visit; actions: 
   const closedChoice = v.consent === 'closed'
   const resetsAt = staleSoon(v)
   const { confirm, dialog } = useConfirm()
+  // What was fixed after finishing (the finish time stays as it was): the last few.
+  const events = useQuery({ ...visitEventsQuery(v.id), enabled: finished })
+  const edits = editsAfterFinish(events.data ?? []).slice(-3)
+  const fixable = finished && !isLocked(v)
 
   // Ending a visit asks first: a tap by mistake should not close it.
   const end = async () => {
@@ -45,7 +52,7 @@ export function FinishBar({ visit: v, actions, back }: { visit: Visit; actions: 
   const reopen = async () => {
     const ok = await confirm({
       title: '¿Deshacer terminada?',
-      description: 'La visita vuelve a En curso para que la corrijas. Lo cargado se mantiene; terminala de nuevo cuando esté lista.',
+      description: 'Vuelve a En curso y pierde la hora en que terminó. Para sumar o corregir algo no hace falta: cargalo así como está.',
       confirmLabel: 'Sí, deshacer',
     })
     if (ok) await actions.reopen()
@@ -61,6 +68,12 @@ export function FinishBar({ visit: v, actions, back }: { visit: Visit; actions: 
             <Check size={16} strokeWidth={3} aria-hidden />
             {WORK_STATUS_LABEL[v.workStatus]}{v.finishedAt ? ` a las ${formatTime(v.finishedAt)}` : ''}
           </p>
+          {fixable ? <p className={styles.note}>Podés corregirla sin deshacerla: la hora en que terminó no cambia.</p> : null}
+          {edits.length ? (
+            <p className={styles.note}>
+              <PencilLine size={14} aria-hidden />Cambios después: {edits.map((e) => `${formatTime(e.at)} ${e.what}`).join(' · ')}
+            </p>
+          ) : null}
           {v.workStatus === 'closed' && !isLocked(v) ? (
             <Button variant="secondary" size="md" onClick={actions.retry} loading={actions.saving}>
               <RefreshCw size={18} aria-hidden />Volví: probar de nuevo

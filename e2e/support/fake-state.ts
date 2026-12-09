@@ -83,6 +83,8 @@ export interface FakeState {
   route?: Row
   routeAsked?: Row[]
   moved?: Row[]
+  /** The visits' history (visit_event). */
+  events?: Row[]
   /** The path by streets the route service draws for a fixed order. */
   fixedLine?: [number, number][]
   /** The day's saved route (route_plan), as save_route_plan left it. */

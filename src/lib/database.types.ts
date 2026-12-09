@@ -2683,6 +2683,7 @@ export type Database = {
         | "reassigned"
         | "resumed"
         | "deleted"
+        | "edited"
       visit_source: "assigned" | "added"
       work_status: "pending" | "in_progress" | "done" | "refused" | "closed"
       workday_status: "draft" | "published" | "closed"
@@ -2839,6 +2840,7 @@ export const Constants = {
         "reassigned",
         "resumed",
         "deleted",
+        "edited",
       ],
       visit_source: ["assigned", "added"],
       work_status: ["pending", "in_progress", "done", "refused", "closed"],

@@ -21,6 +21,7 @@ import { StoreTagsLine } from '@/features/workday/components/StoreTagsLine'
 import { storeTags } from '@/features/workday/store-tags'
 import type { TeamVisit } from '@/features/team/api/queries'
 import { useCropPhoto, useReview } from '@/features/team/api/mutations'
+import { EDIT_LABEL, type EditKind } from '@/domain/visit-edits'
 import styles from './ReviewDetail.module.scss'
 
 const EVENT_TEXT: Record<string, string> = {
@@ -132,8 +133,9 @@ export function ReviewDetail({ visit: v, meId, draft, readOnly = false, work: gi
           {events.data?.length ? (
             <p className={styles.history}>
               {events.data
-                .filter((e) => e.kind === 'work' || e.kind === 'review')
-                .map((e) => `${formatTime(e.occurred_at)} ${EVENT_TEXT[e.to_value ?? ''] ?? WORK_STATUS_LABEL[e.to_value as keyof typeof WORK_STATUS_LABEL] ?? ''}`)
+                .filter((e) => e.kind === 'work' || e.kind === 'review' || e.kind === 'edited')
+                // After finishing, a change is logged without undoing it: "16:05 cambió fotos".
+                .map((e) => `${formatTime(e.occurred_at)} ${e.kind === 'edited' ? `cambió ${EDIT_LABEL[e.to_value as EditKind] ?? ''}` : EVENT_TEXT[e.to_value ?? ''] ?? WORK_STATUS_LABEL[e.to_value as keyof typeof WORK_STATUS_LABEL] ?? ''}`)
                 .join(' · ')}
             </p>
           ) : null}
