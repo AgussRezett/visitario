@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, Focus, RefreshCw, Smartphone, X } from 'lucide-react'
 import { Button } from '@/ui/Button'
+import { Logo } from '@/ui/Logo'
 import { PHOTO_MAX_SIDE, PHOTO_QUALITY } from '@/domain/image'
 import { markReady } from '@/features/workday/api/photos'
 import { encodeJpeg } from './encode'
@@ -15,6 +16,8 @@ import styles from './CameraSheet.module.scss'
 interface CameraSheetProps {
   /** Rear camera for stores, front camera for a selfie. */
   facing: 'environment' | 'user'
+  /** What the photo is of ("Fachada", "Antes"), named at the top. */
+  subject?: string
   /** The frame is taken: the camera closes at once, the picture follows (a few ms later). */
   onShot: (photo: Promise<File>) => void
   onClose: () => void
@@ -78,7 +81,7 @@ function snapshot(v: HTMLVideoElement, mirror: boolean, turn: Turn) {
  * browser to free memory, and the photo is lost on the way back; here the app stays open.
  * The picture is drawn on a canvas, so it carries no location.
  */
-export function CameraSheet({ facing: initial, onShot, onClose, onFallback }: CameraSheetProps) {
+export function CameraSheet({ facing: initial, subject, onShot, onClose, onFallback }: CameraSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const video = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
@@ -141,7 +144,7 @@ export function CameraSheet({ facing: initial, onShot, onClose, onFallback }: Ca
   const lensOn = activeLens(lenses, openDevice, controls.zoom)
   const chooseLens = (l: Lens) => {
     if (l.deviceId === openDevice) {
-      if (l.zoom !== null) controls.setZoom(l.zoom)
+      if (l.zoom !== null) controls.zoomTo(l.zoom)
       return
     }
     // Another camera (a lens of its own, or back to the main one): open it, at that lens's zoom.
@@ -173,6 +176,12 @@ export function CameraSheet({ facing: initial, onShot, onClose, onFallback }: Ca
 
   return (
     <dialog ref={dialog} className={styles.camera} aria-label="Cámara" onClose={(e) => e.target === e.currentTarget && onClose()}>
+      <header className={styles.head}>
+        <Logo onDark className={styles.logo} />
+        {subject ? (
+          <p className={styles.subject}><span className={styles.subjectLabel}>Foto</span>{subject}</p>
+        ) : null}
+      </header>
       <div className={styles.view}>
         <video ref={video} className={styles.video} data-mirror={facing === 'user' || undefined} playsInline muted autoPlay
           onPointerDown={pinch.down} onPointerMove={pinch.move} onPointerUp={focusAt} onPointerCancel={pinch.up} />

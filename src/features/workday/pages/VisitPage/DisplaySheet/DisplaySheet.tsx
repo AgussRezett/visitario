@@ -81,7 +81,7 @@ export function DisplaySheet({ visit: v, display: d, index, catalogs, urlFor, ac
         <span className={styles.label}>Antes</span>
         <div className={styles.grid}>
           {strip('before')}
-          <PhotoPicker className={styles.slot} onPick={(f) => actions.photo(d.id, 'before', f)} disabled={actions.uploading} label="Sacar otra foto del antes">
+          <PhotoPicker className={styles.slot} onPick={(f) => actions.photo(d.id, 'before', f)} disabled={actions.uploading} label="Sacar otra foto del antes" subject="Antes">
             <Camera size={20} aria-hidden />
           </PhotoPicker>
           <PhotoPicker className={styles.slot} source="gallery" onPick={(f) => actions.photo(d.id, 'before', f)} disabled={actions.uploading} label="Elegir foto del antes de la galería">
@@ -95,7 +95,7 @@ export function DisplaySheet({ visit: v, display: d, index, catalogs, urlFor, ac
         {after.length ? (
           <div className={styles.grid}>
             {strip('after')}
-            <PhotoPicker className={styles.slot} onPick={(f) => actions.photo(d.id, 'after', f)} disabled={actions.uploading} label="Sacar otra foto del después">
+            <PhotoPicker className={styles.slot} onPick={(f) => actions.photo(d.id, 'after', f)} disabled={actions.uploading} label="Sacar otra foto del después" subject="Después">
               <Camera size={20} aria-hidden />
             </PhotoPicker>
             <PhotoPicker className={styles.slot} source="gallery" onPick={(f) => actions.photo(d.id, 'after', f)} disabled={actions.uploading} label="Elegir foto del después de la galería">
@@ -104,7 +104,7 @@ export function DisplaySheet({ visit: v, display: d, index, catalogs, urlFor, ac
           </div>
         ) : (
           <div className={styles.afterActions}>
-            <PhotoPicker className={styles.afterButton} onPick={(f) => actions.photo(d.id, 'after', f)} disabled={actions.uploading}>
+            <PhotoPicker className={styles.afterButton} onPick={(f) => actions.photo(d.id, 'after', f)} disabled={actions.uploading} subject="Después">
               <Camera size={22} aria-hidden />
               {actions.uploading ? 'Subiendo…' : 'Sacar foto del después'}
             </PhotoPicker>

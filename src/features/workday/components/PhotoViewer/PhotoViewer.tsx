@@ -159,7 +159,7 @@ export function PhotoViewer({ photos, startId, title: fallbackTitle, subtitle, u
               </button>
             ) : null}
             {onReplace ? (
-              <PhotoPicker className={styles.action} onPick={(file) => onReplace(photo, file)}>
+              <PhotoPicker className={styles.action} onPick={(file) => onReplace(photo, file)} subject={title}>
                 <Camera size={22} aria-hidden />Reemplazar
               </PhotoPicker>
             ) : null}

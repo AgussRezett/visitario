@@ -50,7 +50,7 @@ export function ProfileHeader({ me, person: p }: { me: Me; person: Person }) {
       <Sheet open={open} onClose={close} title={file ? 'Encuadrá tu foto' : 'Foto de perfil'} subtitle={file ? 'Así la van a ver en Visitario.' : 'La ven tus compañeros y supervisores. Se guarda sin ubicación.'}>
         {file ? <AvatarCropper file={file} onConfirm={use} onChooseAnother={() => setFile(null)} /> : (
         <div className={styles.options}>
-          <PhotoPicker onPick={setFile} source="camera" facing="user" className={styles.option}>
+          <PhotoPicker onPick={setFile} source="camera" facing="user" className={styles.option} subject="Tu foto de perfil">
             <Camera size={20} aria-hidden />Sacar una foto
           </PhotoPicker>
           <PhotoPicker onPick={setFile} source="gallery" className={styles.option}>
