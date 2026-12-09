@@ -1,0 +1,165 @@
+@use '@/styles/abstracts' as *;
+
+// Over the black of a camera: white on dark glass, lime when on, like the phone's own.
+$glass: rgb(0 0 0 / 0.55);
+$on: #173b30;
+
+// ---- Tools down the left: flashlight, light, focus by hand
+.tools {
+  @include flex(column, $gap: space(2));
+  position: absolute;
+  top: calc(space(3) + env(safe-area-inset-top));
+  left: space(3);
+  z-index: 1;
+}
+
+.tool {
+  @include center;
+  @include square($touch-target);
+  @include transition-colors;
+  border: 0;
+  border-radius: $radius-full;
+  background: $glass;
+  color: $color-white;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $color-white;
+    outline-offset: 2px;
+  }
+}
+
+.on {
+  background: $color-lime;
+  color: $on;
+}
+
+// ---- The focus fixed by a tap, at the top
+.lock {
+  @include flex(row, $gap: space(2), $align: center);
+  @include text(label);
+  position: absolute;
+  top: calc(space(3) + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 1;
+  padding: space(1) space(1) space(1) space(3);
+  border-radius: $radius-full;
+  background: rgb(184 217 65 / 0.92);
+  font-weight: $weight-bold;
+  color: $on;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.lock-auto {
+  @include text(label);
+  min-height: space(9);
+  padding-inline: space(3);
+  border: 0;
+  border-radius: $radius-full;
+  background: $on;
+  font-weight: $weight-bold;
+  color: $color-white;
+  cursor: pointer;
+}
+
+// ---- Bottom of the picture: the slider open, then the lenses
+.bottom {
+  @include flex(column, $gap: space(3), $align: center);
+  position: absolute;
+  inset: auto space(3) space(3);
+  z-index: 1;
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.panel {
+  @include flex(row, $gap: space(3), $align: center);
+  width: 100%;
+  max-width: 420px;
+  padding: space(3) space(3) space(3) space(4);
+  border-radius: $radius-lg;
+  background: $glass;
+}
+
+.slider {
+  @include flex(column, $gap: space(1));
+  flex: 1;
+  min-width: 0;
+
+  input {
+    width: 100%;
+    height: $touch-target;
+    margin: 0;
+    accent-color: $color-lime;
+  }
+}
+
+.slider-name {
+  @include text(label);
+  color: rgb(255 255 255 / 0.8);
+
+  b {
+    margin-left: space(1);
+    color: $color-white;
+  }
+}
+
+.ends {
+  @include flex(row, $justify: space-between);
+  @include text(tiny);
+  margin-top: space(-2);
+  color: rgb(255 255 255 / 0.65);
+}
+
+.reset {
+  @include text(label);
+  min-height: $touch-target;
+  padding-inline: space(3.5);
+  border: 1px solid rgb(255 255 255 / 0.4);
+  border-radius: $radius-full;
+  background: transparent;
+  font-weight: $weight-bold;
+  color: $color-white;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+// The lenses: round chips in a pill, the one on bigger and lime
+.lenses {
+  @include flex(row, $gap: space(1.5), $align: center);
+  padding: space(1);
+  border-radius: $radius-full;
+  background: $glass;
+}
+
+.lens {
+  @include center;
+  @include square($touch-target);
+  @include text(label);
+  @include transition-colors;
+  border: 0;
+  border-radius: $radius-full;
+  background: rgb(255 255 255 / 0.12);
+  font-weight: $weight-bold;
+  color: $color-white;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $color-white;
+    outline-offset: 2px;
+  }
+}
+
+.lens-on {
+  background: $color-lime;
+  color: $on;
+}
