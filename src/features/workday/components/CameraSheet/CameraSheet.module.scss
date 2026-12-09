@@ -1,6 +1,6 @@
 @use '@/styles/abstracts' as *;
 
-// Full screen and black, like a camera app; the shutter under the thumb
+// Full screen like a camera app, in Visitario's deep green; the shutter under the thumb
 .camera {
   width: 100vw;
   max-width: none;
@@ -9,11 +9,11 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: #000;
-  color: $color-white;
+  background: $color-forest-hover;
+  color: $color-on-forest;
 
   &::backdrop {
-    background: #000;
+    background: $color-forest-hover;
   }
 
   &[open] {
@@ -35,7 +35,7 @@
   height: 100%;
   // The whole frame, as it is saved: what you see is the photo
   object-fit: contain;
-  background: #000;
+  background: $color-forest-hover;
 
   // Two fingers zoom the camera, not the page.
   touch-action: none;
@@ -82,7 +82,42 @@
   align-items: center;
   justify-items: center;
   padding: space(5) space(6) calc(space(6) + env(safe-area-inset-bottom));
-  background: #000;
+  background: $color-forest-hover;
+}
+
+// ---- Top: the brand and what the photo is of
+.head {
+  @include flex(row, $gap: space(3), $align: center, $justify: space-between);
+  min-height: space(14);
+  padding: calc(space(2) + env(safe-area-inset-top)) space(4) space(2);
+}
+
+.logo {
+  width: auto;
+  height: space(4.5);
+}
+
+.subject {
+  @include flex(row, $gap: space(2), $align: center);
+  @include text(label);
+  min-width: 0;
+  margin: 0;
+  padding: space(1.5) space(3.5) space(1.5) space(1.5);
+  border-radius: $radius-full;
+  background: $color-forest;
+  font-weight: $weight-bold;
+  color: $color-on-forest;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subject-label {
+  @include eyebrow;
+  padding: space(0.5) space(2);
+  border-radius: $radius-full;
+  background: $color-lime;
+  color: $color-forest;
 }
 
 .round {
@@ -91,16 +126,16 @@
   @include transition-colors;
   border: 0;
   border-radius: $radius-full;
-  background: rgb(255 255 255 / 0.14);
-  color: $color-white;
+  background: $color-forest;
+  color: $color-on-forest;
   cursor: pointer;
 
   @include hover {
-    background: rgb(255 255 255 / 0.24);
+    background: rgb(184 217 65 / 0.18);
   }
 
   &:focus-visible {
-    outline: 2px solid $color-white;
+    outline: 2px solid $color-lime;
     outline-offset: 2px;
   }
 }
@@ -113,9 +148,10 @@
   @include center;
   @include square(space(19));
   padding: space(1.5);
-  border: 4px solid $color-white;
+  border: 4px solid $color-lime;
   border-radius: $radius-full;
   background: transparent;
+  box-shadow: 0 0 0 6px rgb(184 217 65 / 0.16);
   cursor: pointer;
 
   &:disabled {
@@ -137,7 +173,7 @@
   width: 100%;
   height: 100%;
   border-radius: $radius-full;
-  background: $color-white;
+  background: $color-on-forest;
   transition: transform 120ms $ease-standard;
 }
 
@@ -175,14 +211,14 @@
   @include text(label);
   position: absolute;
   // Near the top, under the buttons there: the lenses and the sliders take the bottom.
-  top: calc(space(16) + env(safe-area-inset-top));
+  top: space(16);
   left: 50%;
   margin: 0;
   padding: space(1.5) space(3);
   border-radius: $radius-full;
-  background: rgb(0 0 0 / 0.55);
+  background: rgb(15 43 34 / 0.8);
   font-weight: $weight-bold;
-  color: $color-white;
+  color: $color-on-forest;
   transform: translateX(-50%);
   white-space: nowrap;
   pointer-events: none;
@@ -197,15 +233,15 @@
   @include flex(row, $gap: space(1.5), $align: center);
   @include text(label);
   position: absolute;
-  top: calc(space(3) + env(safe-area-inset-top));
+  top: space(3);
   right: space(3);
   min-height: $touch-target;
   padding-inline: space(3.5);
   border: 0;
   border-radius: $radius-full;
-  background: rgb(0 0 0 / 0.55);
+  background: rgb(15 43 34 / 0.8);
   font-weight: $weight-bold;
-  color: $color-white;
+  color: $color-on-forest;
   cursor: pointer;
 }
 

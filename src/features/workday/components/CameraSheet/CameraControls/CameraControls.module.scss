@@ -1,14 +1,14 @@
 @use '@/styles/abstracts' as *;
 
-// Over the black of a camera: white on dark glass, lime when on, like the phone's own.
-$glass: rgb(0 0 0 / 0.55);
-$on: #173b30;
+// Over the picture: Visitario's green as glass, lime when on.
+$glass: rgb(15 43 34 / 0.78);
+$on: $color-forest;
 
 // ---- Tools down the left: flashlight, light, focus by hand
 .tools {
   @include flex(column, $gap: space(2));
   position: absolute;
-  top: calc(space(3) + env(safe-area-inset-top));
+  top: space(3);
   left: space(3);
   z-index: 1;
 }
@@ -18,13 +18,14 @@ $on: #173b30;
   @include square($touch-target);
   @include transition-colors;
   border: 0;
-  border-radius: $radius-full;
+  border-radius: $radius-md;
   background: $glass;
-  color: $color-white;
+  color: $color-on-forest;
+  backdrop-filter: blur(8px);
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid $color-white;
+    outline: 2px solid $color-lime;
     outline-offset: 2px;
   }
 }
@@ -39,7 +40,7 @@ $on: #173b30;
   @include flex(row, $gap: space(2), $align: center);
   @include text(label);
   position: absolute;
-  top: calc(space(3) + env(safe-area-inset-top));
+  top: space(3);
   left: 50%;
   z-index: 1;
   padding: space(1) space(1) space(1) space(3);
@@ -83,6 +84,7 @@ $on: #173b30;
   padding: space(3) space(3) space(3) space(4);
   border-radius: $radius-lg;
   background: $glass;
+  backdrop-filter: blur(8px);
 }
 
 .slider {
@@ -138,6 +140,7 @@ $on: #173b30;
   padding: space(1);
   border-radius: $radius-full;
   background: $glass;
+  backdrop-filter: blur(8px);
 }
 
 .lens {
@@ -147,14 +150,15 @@ $on: #173b30;
   @include transition-colors;
   border: 0;
   border-radius: $radius-full;
-  background: rgb(255 255 255 / 0.12);
+  background: transparent;
   font-weight: $weight-bold;
-  color: $color-white;
+  color: $color-on-forest;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+  transition: background-color 200ms $ease-standard, color 200ms $ease-standard, transform 200ms $ease-standard;
 
   &:focus-visible {
-    outline: 2px solid $color-white;
+    outline: 2px solid $color-lime;
     outline-offset: 2px;
   }
 }
@@ -162,4 +166,6 @@ $on: #173b30;
 .lens-on {
   background: $color-lime;
   color: $on;
+  // A little bigger, as the camera app's chosen lens.
+  transform: scale(1.08);
 }
