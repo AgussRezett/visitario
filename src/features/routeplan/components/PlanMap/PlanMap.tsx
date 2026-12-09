@@ -57,11 +57,7 @@ export default function PlanMap({ candidates, stops, line, zone, drawing, onDraw
         center: CENTER,
         zoom: 11,
         attributionControl: { compact: true },
-        cooperativeGestures: window.matchMedia('(pointer: coarse)').matches,
         locale: {
-          'CooperativeGesturesHandler.WindowsHelpText': 'Usá Ctrl + scroll para acercar el mapa',
-          'CooperativeGesturesHandler.MacHelpText': 'Usá ⌘ + scroll para acercar el mapa',
-          'CooperativeGesturesHandler.MobileHelpText': 'Usá dos dedos para mover el mapa',
           'NavigationControl.ZoomIn': 'Acercar',
           'NavigationControl.ZoomOut': 'Alejar',
         },

@@ -53,11 +53,7 @@ export default function TeamMap({ stops, people, meId }: TeamMapProps) {
         style: dark ? STYLE.dark : STYLE.light,
         ...(points.length ? { bounds: bounds(points), fitBoundsOptions: { padding: 48, maxZoom: 16 } } : { center: BUENOS_AIRES, zoom: 11 }),
         attributionControl: { compact: true },
-        cooperativeGestures: window.matchMedia('(pointer: coarse)').matches,
         locale: {
-          'CooperativeGesturesHandler.WindowsHelpText': 'Usá Ctrl + scroll para acercar el mapa',
-          'CooperativeGesturesHandler.MacHelpText': 'Usá ⌘ + scroll para acercar el mapa',
-          'CooperativeGesturesHandler.MobileHelpText': 'Usá dos dedos para mover el mapa',
           'NavigationControl.ZoomIn': 'Acercar',
           'NavigationControl.ZoomOut': 'Alejar',
         },
