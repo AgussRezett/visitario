@@ -18,6 +18,14 @@ interface Ctx {
 export async function handleAssistant({ path, state, route, json, body }: Ctx): Promise<true | undefined> {
   const chats = (state.vitoChats ??= [])
   const messages = (state.vitoMessages ??= [])
+  if (path.endsWith('/rpc/assistant_quota')) {
+    await json([state.vitoQuota ?? { month_used: 120, month_limit: 2000, my_today: 3, my_daily_limit: 40 }])
+    return true
+  }
+  if (path.endsWith('/rpc/company_assistant_usage')) {
+    await json({ people: [{ name: 'Agustín Rezett', month: 12, today: 3 }], cost_micro_usd: 4200 })
+    return true
+  }
   if (path.endsWith('/assistant_conversation')) {
     if (route.request().method() === 'PATCH') {
       const id = new URL(route.request().url()).searchParams.get('id')?.replace('eq.', '')

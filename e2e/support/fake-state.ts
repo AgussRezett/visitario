@@ -88,6 +88,8 @@ export interface FakeState {
   vitoMessages?: Row[]
   vitoAsked?: Row[]
   vitoAnswers?: string[]
+  /** Vito's questions left (assistant_quota); default: 3 of 40 used today. */
+  vitoQuota?: Row
   /** The visits' history (visit_event). */
   events?: Row[]
   /** The path by streets the route service draws for a fixed order. */
