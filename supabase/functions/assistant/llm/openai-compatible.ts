@@ -57,13 +57,13 @@ export function openAICompatible({ baseUrl, apiKey, model, fetcher = fetch }: Op
           model,
           messages: toWire(messages),
           ...(tools.length ? { tools: tools.map((t) => ({ type: 'function', function: t })), tool_choice: 'auto' } : {}),
-          max_tokens: options.maxTokens ?? 1500,
+          max_tokens: options.maxTokens ?? 3000,
           temperature: 0.2,
         }),
       }).catch(() => null)
       if (!res) throw new ProviderError('ai_failed', 'network')
       if (res.status === 429) throw new ProviderError('ai_busy', await res.text().catch(() => ''))
-      if (!res.ok) throw new ProviderError('ai_failed', `${res.status} ${(await res.text().catch(() => '')).slice(0, 300)}`)
+      if (!res.ok) throw new ProviderError('ai_failed', `${res.status} ${(await res.text().catch(() => '')).slice(0, 1500)}`)
       return fromWire((await res.json()) as Wire, model)
     },
   }

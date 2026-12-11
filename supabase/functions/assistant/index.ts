@@ -134,7 +134,7 @@ Deno.serve(async (req) => {
         send('answer', { id: saved?.id ?? null, text: turn.text })
       } catch (e) {
         // What failed, for the function's logs (the provider's status and message; never keys).
-        console.error('assistant: turn failed', e instanceof ProviderError ? e.code : 'error', e instanceof Error ? e.message.slice(0, 600) : String(e))
+        console.error('assistant: turn failed', e instanceof ProviderError ? e.code : 'error', e instanceof Error ? e.message.slice(0, 1500) : String(e))
         send('error', { code: e instanceof ProviderError ? e.code : 'ai_failed' })
       } finally {
         send('done', {})
