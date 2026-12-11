@@ -1668,6 +1668,9 @@ await expectError('A company cannot lose its last admin', () => as('carla', `upd
   check('…within the person’s day and the platform’s', (await sys(`select assistant_allow($1, $2, 1, null) p, assistant_allow($1, $2, null, 1) d`, [panda, martin]))[0].p === 'person_day'
     && (await sys(`select assistant_allow($1, $2, null, 1) d`, [panda, martin]))[0].d === 'platform_day')
   await expectError('Only the function checks it', () => as('martin', `select assistant_allow($1, $2, null, null)`, [panda, martin]))
+  await sys(`update assistant_message set replaced_at = now() where conversation_id = $1 and role = 'assistant'`, [chat])
+  check('A replaced answer stays for the limits, and its owner can tell it apart', (await as('martin', `select count(*)::int n from assistant_message where conversation_id = $1 and replaced_at is null`, [chat]))[0].n === 1)
+  await expectError('…but cannot mark it themselves', () => as('martin', `update assistant_message set replaced_at = null where conversation_id = $1`, [chat]))
   await as('martin', `update assistant_conversation set deleted_at = now() where id = $1`, [chat])
   check('Deleted, it goes with the purge', (await sys(`select purge_assistant() n`))[0].n >= 1 && (await sys(`select count(*)::int n from assistant_message where conversation_id = $1`, [chat]))[0].n === 0)
 }

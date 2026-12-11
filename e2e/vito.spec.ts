@@ -93,3 +93,38 @@ test('from an activador’s day, the question comes written: the supervisor send
   await expect(page.getByText('Va bien.')).toBeVisible()
   await expect(page).not.toHaveURL(/q=/)
 })
+
+test('a question with no answer is retried in place; the last one can be edited; a conversation is deleted', async ({ page }, info) => {
+  const s: FakeState = { ...state(), vitoAnswers: ['ERROR', 'Hoy van 12 de 20.', 'Ayer cerraron 18 de 20.'] }
+  await installFakeSupabase(page, s, 'supervisor')
+  await page.goto('/s/vito')
+  // A new chat: nothing to start over, no empty history to open.
+  await expect(page.getByRole('button', { name: 'Nueva conversación' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Conversaciones' })).toHaveCount(0)
+
+  await page.getByRole('textbox', { name: 'Preguntale a Vito' }).fill('¿Cómo viene el equipo?')
+  await page.getByRole('button', { name: 'Enviar' }).click()
+  const thread = page.getByRole('list', { name: 'Conversación con Vito' })
+  await expect(thread.getByRole('alert')).toContainText('Vito no pudo responder')
+  await page.screenshot({ path: `test-results/vito-failed-${info.project.name}.png` })
+  await thread.getByRole('button', { name: 'Reintentar' }).click()
+  await expect(thread.getByText('Hoy van 12 de 20.')).toBeVisible()
+  await expect(thread.getByRole('alert')).toHaveCount(0)
+  // Retried in place: the question once, not twice.
+  await expect(thread.getByText('¿Cómo viene el equipo?')).toHaveCount(1)
+  expect(s.vitoAsked?.[1]).toMatchObject({ replace: 1 })
+
+  await thread.getByRole('button', { name: 'Editar la pregunta' }).click()
+  const edit = thread.getByRole('textbox', { name: 'Editar la pregunta' })
+  await edit.fill('¿Y ayer?')
+  await edit.press('Enter')
+  await expect(thread.getByText('Ayer cerraron 18 de 20.')).toBeVisible()
+  await expect(thread.getByText('Hoy van 12 de 20.')).toHaveCount(0)
+  await expect(thread.getByText('¿Cómo viene el equipo?')).toHaveCount(0)
+  await page.screenshot({ path: `test-results/vito-edited-${info.project.name}.png` })
+
+  await page.getByRole('button', { name: 'Borrar esta conversación' }).click()
+  await page.getByRole('button', { name: 'Borrar', exact: true }).click()
+  await expect(page.getByText(/Soy Vito/)).toBeVisible()
+  expect(s.vitoChats?.[0]?.deleted_at).toBeTruthy()
+})
