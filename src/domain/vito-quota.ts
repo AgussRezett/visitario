@@ -1,35 +1,46 @@
-import { quotaLeft, type AiQuota } from './ai-quota'
+import type { AiQuota } from './ai-quota'
 
 /**
- * Vito's questions left: the company's month (set by Visitario) and the person's day (set by
- * the company admin), whichever is closer. Same shape as the captures' quota, its own count.
+ * Vito's use, as a share: the person's day (limit set by the company admin) and the company's
+ * month (set by Visitario). A chat is not a count of questions, so the person sees percentages.
  */
 export type VitoQuota = AiQuota
 
-export interface VitoQuotaView {
-  /** One short line under the question box. */
-  text: string
-  /** Questions left now (0: closed). */
+/** A limit's share, in whole percents. */
+export interface UsageShare {
+  used: number
   left: number
-  /** Share used of the closer limit, 0 to 100, for the small bar (null: no limit to show). */
-  used: number | null
-  /** Few left: the line stands out. */
-  low: boolean
 }
 
-const questions = (n: number) => `${n} ${n === 1 ? 'pregunta' : 'preguntas'}`
+export interface VitoUsageView {
+  /** The share used of whichever limit is closer: what the small ring shows. */
+  percent: number
+  /** Null: no daily limit per person. */
+  day: UsageShare | null
+  month: UsageShare
+  /** Why Vito is closed now, if it is. */
+  closed: 'plan' | 'day' | 'month' | null
+}
 
-export function vitoQuota(q: VitoQuota): VitoQuotaView {
-  const { left, by } = quotaLeft(q)
-  if (by === 'plan') return { text: 'Vito no está incluido en el plan de tu empresa.', left: 0, used: null, low: true }
-  if (!left) {
-    const text = by === 'day' ? 'Ya usaste tus preguntas de hoy: mañana se renuevan.' : 'Tu empresa usó las preguntas a Vito del mes: se renuevan el 1.'
-    return { text, left: 0, used: 100, low: true }
-  }
-  const limit = by === 'day' ? q.myDailyLimit ?? 0 : q.monthLimit
-  const used = limit > 0 && Number.isFinite(limit) ? Math.min(100, Math.round(((limit - left) / limit) * 100)) : null
-  const text = by === 'day'
-    ? `Te ${left === 1 ? 'queda' : 'quedan'} ${questions(left)} hoy`
-    : `${left === 1 ? 'Queda' : 'Quedan'} ${questions(left)} este mes en tu empresa`
-  return { text, left, used, low: left <= Math.max(3, Math.ceil(limit * 0.15)) }
+const share = (used: number, limit: number): UsageShare => {
+  const pct = limit > 0 ? Math.min(100, Math.max(0, Math.round((used / limit) * 100))) : 100
+  // Never show 100 % used while something is left, nor 0 % once something was used.
+  const shown = used > 0 && used < limit ? Math.min(99, Math.max(1, pct)) : pct
+  return { used: shown, left: 100 - shown }
+}
+
+export function vitoUsage(q: VitoQuota): VitoUsageView {
+  const month = share(q.monthUsed, q.monthLimit)
+  const day = q.myDailyLimit == null ? null : share(q.myToday, q.myDailyLimit)
+  const closed = q.monthLimit <= 0 ? 'plan'
+    : q.monthUsed >= q.monthLimit ? 'month'
+      : q.myDailyLimit != null && q.myToday >= q.myDailyLimit ? 'day' : null
+  return { percent: Math.max(month.used, day?.used ?? 0), day, month, closed }
+}
+
+/** Why it is closed, and when it opens again. */
+export const CLOSED_TEXT: Record<NonNullable<VitoUsageView['closed']>, string> = {
+  plan: 'Vito no está incluido en el plan de tu empresa.',
+  day: 'Llegaste al uso de hoy. Se renueva mañana a las 00:00.',
+  month: 'Tu empresa llegó al uso del mes. Se renueva el 1.',
 }

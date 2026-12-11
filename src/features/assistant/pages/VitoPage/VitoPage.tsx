@@ -6,7 +6,7 @@ import { Sheet } from '@/ui/Sheet'
 import { useConfirm } from '@/ui/ConfirmDialog'
 import { useWorkContext } from '@/features/workday/context'
 import { ask, assistantKeys, assistantQuotaQuery, conversationsQuery, messagesQuery, useConversationActions } from '@/features/assistant/api'
-import { vitoQuota } from '@/domain/vito-quota'
+import { vitoUsage } from '@/domain/vito-quota'
 import { VitoMark } from '@/features/assistant/components/VitoMark'
 import { ChatThread, type Failure, type Pending } from './ChatThread'
 import { Composer } from './Composer'
@@ -14,7 +14,12 @@ import { ConversationList } from './ConversationList'
 import { Usage } from './Usage'
 import styles from './VitoPage.module.scss'
 
-const SUGGESTIONS = ['¿Cómo viene el equipo hoy?', '¿Quién tiene visitas para corregir?', '¿Cómo terminó el equipo ayer?', 'Buscá el local de Cabildo 2280']
+// What Vito is good for: a few lines to read, not buttons to press.
+const TIPS = [
+  'Preguntale como a un compañero: por tu equipo, una jornada, un local o un vendedor.',
+  'Pedile resúmenes, comparaciones o lo que quedó pendiente, del día que quieras.',
+  'Cuando te nombre una pantalla, tocá el link para ir directo.',
+]
 
 /** Talking with Vito: the conversations at the side (in a sheet on the phone), the chat, the question. */
 export function VitoPage({ conversation, question }: { conversation: string | null; question: string | null }) {
@@ -72,9 +77,9 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
   const current = conversations.find((c) => c.id === conversation)
   const shown = conversation ? messages.data ?? [] : []
   const fresh = !conversation && !pending && !failure
-  const left = quota.data ? vitoQuota(quota.data) : null
-  // Out of questions (the day, the month or the plan): nothing to send until they come back.
-  const closed = left?.left === 0
+  const usage = quota.data ? vitoUsage(quota.data) : null
+  // Used up (the day, the month or the plan): nothing to send until it comes back.
+  const closed = Boolean(usage?.closed)
   const busy = Boolean(pending) || !companyId || closed
   const conversationList = (
     <ConversationList conversations={conversations} current={conversation} onOpen={open} onRemove={(id) => void remove(id)} />
@@ -110,10 +115,8 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
                 <VitoMark size="lg" />
                 <p className={styles.helloTitle}>Hola{ctx?.firstName ? `, ${ctx.firstName}` : ''}. Soy Vito.</p>
                 <p className={styles.helloText}>Conozco el día a día de {ctx?.companyName || 'tu empresa'} en Visitario. Preguntame por tu equipo, tus jornadas o tus locales.</p>
-                <ul className={styles.suggestions} aria-label="Para empezar">
-                  {SUGGESTIONS.map((s) => (
-                    <li key={s}><button type="button" className={styles.suggestion} disabled={busy} onClick={() => void send(s)}>{s}</button></li>
-                  ))}
+                <ul className={styles.tips} aria-label="Cómo usarlo">
+                  {TIPS.map((t) => <li key={t}>{t}</li>)}
                 </ul>
               </div>
             ) : (
@@ -125,7 +128,7 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
 
         <footer className={styles.foot}>
           <Composer key={question ?? ''} initial={question} busy={busy} onSend={(q) => void send(q)} />
-          <Usage quota={left} />
+          <Usage usage={usage} />
         </footer>
       </section>
 

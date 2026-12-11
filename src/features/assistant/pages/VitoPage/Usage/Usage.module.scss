@@ -1,36 +1,149 @@
 @use '@/styles/abstracts' as *;
 
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
 .usage {
-  @include flex(row, $gap: space(1) space(3), $align: center, $justify: center);
-  flex-wrap: wrap;
-  margin-top: space(1.5);
+  @include flex(row, $gap: space(2), $align: center, $justify: center);
+  margin-top: space(1);
 }
 
-.left,
-.note {
+.anchor {
+  position: relative;
+  flex-shrink: 0;
+}
+
+// The ring and its percent: small, quiet, one tap for the detail.
+.toggle {
+  @include flex(row, $gap: space(1), $align: center);
   @include text(tiny);
-  margin: 0;
-}
-
-.left {
-  @include flex(row, $gap: space(1.5), $align: center);
-  font-weight: $weight-semibold;
+  @include transition-colors;
+  min-height: space(8);
+  padding: 0 space(2) 0 space(1);
+  border: 0;
+  border-radius: $radius-full;
+  background: transparent;
+  font-weight: $weight-bold;
   color: $color-ink-muted;
-}
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
 
-// Few left: the line takes the attention color (with the bar), not just a color change.
-.low {
-  color: $color-ink;
+  @include hover {
+    background: $color-muted;
+    color: $color-ink;
+  }
 
-  .meter span {
-    background: $color-fix;
+  &[aria-expanded='true'] {
+    background: $color-muted;
+    color: $color-ink;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-forest;
+
+    @include dark {
+      outline-color: $color-lime;
+    }
   }
 }
 
-.meter {
-  display: inline-block;
-  width: space(8);
-  height: space(1);
+.closed {
+  color: $color-ink;
+}
+
+.ring {
+  @include square(space(5));
+  transform: rotate(-90deg);
+
+  circle {
+    fill: none;
+    stroke-width: 3;
+  }
+
+  .track {
+    stroke: $color-line;
+  }
+
+  .fill {
+    stroke: $color-forest;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 500ms $ease-out;
+
+    @include dark {
+      stroke: $color-lime;
+    }
+  }
+
+  &[data-level='mid'] .fill {
+    stroke: $color-pending;
+  }
+
+  &[data-level='high'] .fill {
+    stroke: $color-fix;
+  }
+}
+
+.percent {
+  min-width: 3ch;
+}
+
+.note {
+  @include text(tiny);
+  margin: 0;
+  color: $color-ink-subtle;
+}
+
+// ---- The detail, opening above the ring
+.panel {
+  @include flex(column, $gap: space(3));
+  position: absolute;
+  bottom: calc(100% + space(2));
+  left: 0;
+  z-index: 5;
+  width: min(300px, calc(100vw - space(8)));
+  padding: space(4);
+  border: 1px solid $color-line;
+  border-radius: $radius-lg;
+  background: $color-card;
+  box-shadow: $shadow-sheet;
+  transform-origin: bottom left;
+  animation: pop 180ms $ease-out both;
+}
+
+.panel-title {
+  @include text(label);
+  margin: 0;
+  font-weight: $weight-extrabold;
+  color: $color-ink;
+}
+
+.closed-text {
+  @include text(small);
+  margin: 0;
+  color: $color-ink;
+}
+
+.part {
+  @include flex(column, $gap: space(1.5));
+}
+
+.part-head {
+  @include flex(row, $gap: space(2), $justify: space-between, $align: baseline);
+}
+
+.part-title {
+  @include text(small);
+  font-weight: $weight-semibold;
+  color: $color-ink;
+}
+
+.part-value {
+  @include text(small);
+  color: $color-ink-muted;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  height: space(1.5);
   overflow: hidden;
   border-radius: $radius-full;
   background: $color-muted;
@@ -40,10 +153,44 @@
     height: 100%;
     border-radius: inherit;
     background: $color-lime;
-    transition: width 300ms ease;
+    transition: width 400ms $ease-out;
+  }
+
+  &[data-level='mid'] span {
+    background: $color-pending;
+  }
+
+  &[data-level='high'] span {
+    background: $color-fix;
   }
 }
 
-.note {
-  color: $color-ink-subtle;
+.part-note,
+.panel-note {
+  @include text(tiny);
+  margin: 0;
+  color: $color-ink-muted;
+}
+
+.panel-note {
+  padding-top: space(2);
+  border-top: 1px solid $color-line;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+
+  .ring .fill,
+  .bar span {
+    transition: none;
+  }
 }

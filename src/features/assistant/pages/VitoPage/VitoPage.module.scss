@@ -156,59 +156,39 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-.suggestions {
-  display: grid;
-  gap: space(2);
+.tips {
+  @include flex(column, $gap: space(2));
   width: 100%;
-  max-width: 520px;
+  max-width: 440px;
   margin: space(4) 0 0;
   padding: 0;
   list-style: none;
-
-  @include up(sm) {
-    grid-template-columns: 1fr 1fr;
-  }
+  text-align: left;
 
   li {
+    @include text(small);
+    position: relative;
+    padding-left: space(5);
+    color: $color-ink-muted;
     animation: rise 360ms $ease-out both;
 
-    @for $i from 1 through 4 {
+    // A small lime tick, Visitario's mark, in place of a bullet.
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0.55em;
+      left: space(1);
+      width: space(2);
+      height: space(2);
+      border-radius: 2px;
+      background: $color-lime;
+    }
+
+    @for $i from 1 through 3 {
       &:nth-child(#{$i}) {
-        animation-delay: #{60ms + $i * 50ms};
+        animation-delay: #{60ms + $i * 60ms};
       }
     }
-  }
-}
-
-.suggestion {
-  @include text(small);
-  @include transition-colors;
-  width: 100%;
-  min-height: $touch-target;
-  padding: space(2.5) space(4);
-  border: 1px solid $color-line;
-  border-radius: $radius-md;
-  background: $color-card;
-  font-weight: $weight-semibold;
-  color: $color-ink;
-  text-align: left;
-  cursor: pointer;
-
-  @include hover {
-    border-color: $color-forest;
-    background: $color-lime-soft;
-  }
-
-  @include dark {
-    @include hover {
-      border-color: $color-lime;
-      background: $color-muted;
-    }
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
   }
 }
 
@@ -234,7 +214,7 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
 @media (prefers-reduced-motion: reduce) {
   .hello,
-  .suggestions li {
+  .tips li {
     animation: none;
   }
 }
