@@ -129,6 +129,8 @@ test('a zone drawn on the map picks the stores; the rest show dimmed and go afte
   const zone = page.getByRole('region', { name: /^Mapa/ })
   await expect(zone).toBeVisible()
   await page.getByRole('button', { name: 'Marcar zona' }).click()
+  // Tap the corners once the map has stopped framing the stores.
+  await expect(page.locator('[data-still]')).toHaveCount(1)
   const box = await zone.boundingBox()
   if (!box) throw new Error('no map')
   for (const [x, y] of [[0.05, 0.02], [0.8, 0.02], [0.8, 0.5], [0.05, 0.5]] as const) {
