@@ -55,3 +55,41 @@ test('what Vito quotes is text, never markup', async ({ page }) => {
   await expect(page.getByText('<img src=x onerror="window.__hacked=1">', { exact: false })).toBeVisible()
   expect(await page.evaluate(() => (window as unknown as { __hacked?: number }).__hacked)).toBeUndefined()
 })
+
+test('Vito is one tap away; its links open screens of Visitario, never other sites', async ({ page }, info) => {
+  const s: FakeState = {
+    ...state(),
+    people: [{ id: 'p2', first_name: 'Lucía', last_name: 'Gómez' }],
+    vitoAnswers: ['Lucía terminó 5 de 6. [Ver la jornada de Lucía](/s/today/p2) · [otro sitio](https://evil.example)'],
+  }
+  await installFakeSupabase(page, s, 'supervisor')
+  await page.goto('/s/today')
+  await page.getByRole('link', { name: 'Preguntale a Vito' }).click()
+  await expect(page).toHaveURL(/\/s\/vito$/)
+  // In the chat itself there is no floating button.
+  await expect(page.getByRole('link', { name: 'Preguntale a Vito' })).toHaveCount(0)
+
+  await page.getByRole('textbox', { name: 'Preguntale a Vito' }).fill('¿Cómo le fue a Lucía?')
+  await page.getByRole('button', { name: 'Enviar' }).click()
+  const thread = page.getByRole('list', { name: 'Conversación con Vito' })
+  await expect(thread.getByText('otro sitio')).toBeVisible()
+  await expect(thread.getByRole('link')).toHaveCount(1)
+  await page.screenshot({ path: `test-results/vito-link-${info.project.name}.png`, fullPage: true })
+  await thread.getByRole('link', { name: 'Ver la jornada de Lucía' }).click()
+  await expect(page).toHaveURL(/\/s\/today\/p2$/)
+})
+
+test('from an activador’s day, the question comes written: the supervisor sends or changes it', async ({ page }, info) => {
+  const s: FakeState = { ...state(), people: [{ id: 'p2', first_name: 'Lucía', last_name: 'Gómez' }], vitoAnswers: ['Va bien.'] }
+  await installFakeSupabase(page, s, 'supervisor')
+  await page.goto('/s/today/p2')
+  await page.getByRole('main').getByRole('link', { name: 'Preguntale a Vito' }).click()
+  const box = page.getByRole('textbox', { name: 'Preguntale a Vito' })
+  await expect(box).toHaveValue(/^¿Cómo viene la jornada de Lucía Gómez del \d+\/\d+\?$/)
+  await expect(box).toBeFocused()
+  expect(s.vitoAsked ?? []).toHaveLength(0)
+  await page.screenshot({ path: `test-results/vito-prefill-${info.project.name}.png` })
+  await box.press('Enter')
+  await expect(page.getByText('Va bien.')).toBeVisible()
+  await expect(page).not.toHaveURL(/q=/)
+})

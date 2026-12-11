@@ -9,6 +9,14 @@ describe('parseMarkdown', () => {
     ])
   })
 
+  it('links open only inside Visitario; any other address is plain text', () => {
+    expect(inline('Mirá [la jornada de Diego](/s/today/abc?date=2026-12-11).')).toEqual([
+      { kind: 'text', text: 'Mirá ' }, { kind: 'link', text: 'la jornada de Diego', href: '/s/today/abc?date=2026-12-11' }, { kind: 'text', text: '.' },
+    ])
+    for (const href of ['https://evil.com', '//evil.com', '/\\evil.com', 'javascript:void', '/s/x"onclick'])
+      expect(inline(`[acá](${href})`)).toEqual([{ kind: 'text', text: 'acá' }])
+  })
+
   it('paragraphs, headings and lists', () => {
     const blocks = parseMarkdown('## Hoy\nEl equipo va bien.\nSigue así.\n\n- Diego: 2 de 7\n- Lucía: 5 de 6\n\n1. Primero\n2. Después')
     expect(blocks.map((b) => b.kind)).toEqual(['heading', 'p', 'list', 'list'])
