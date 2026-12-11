@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { atFakeToday, installFakeSupabase, type FakeState } from './support/fake-supabase'
 import { pick } from './support/select'
 
@@ -6,6 +6,11 @@ const supervisor = [{ id: 'm1', company_id: 'c1', roles: ['supervisor'], status:
 const state = (): FakeState => ({ workday: null, visits: [], uploads: [], memberships: supervisor })
 
 test.beforeEach(({ page }) => atFakeToday(page))
+
+async function askVito(page: Page, text: string) {
+  await page.getByRole('textbox', { name: 'Preguntale a Vito' }).fill(text)
+  await page.getByRole('button', { name: 'Enviar' }).click()
+}
 
 test('a supervisor asks Vito, sees it at work, and gets the answer; the conversation stays', async ({ page }, info) => {
   const s: FakeState = {
@@ -20,8 +25,10 @@ test('a supervisor asks Vito, sees it at work, and gets the answer; the conversa
   await expect(page.getByText('Hola, Agustín. Soy Vito.')).toBeVisible()
   await page.screenshot({ path: `test-results/vito-hello-${info.project.name}.png`, fullPage: true })
 
-  // A suggestion asks for you.
-  await page.getByRole('button', { name: '¿Cómo viene el equipo hoy?' }).click()
+  // No shortcut buttons: a few tips to read, and the box to write.
+  await expect(page.getByRole('list', { name: 'Cómo usarlo' }).getByRole('listitem')).toHaveCount(3)
+  await expect(page.getByRole('button', { name: '¿Cómo viene el equipo hoy?' })).toHaveCount(0)
+  await askVito(page, '¿Cómo viene el equipo hoy?')
   const thread = page.getByRole('list', { name: 'Conversación con Vito' })
   await expect(thread.getByRole('table')).toBeVisible()
   await expect(thread.getByRole('cell', { name: 'Diego' })).toBeVisible()
@@ -130,15 +137,26 @@ test('a question with no answer is retried in place; the last one can be edited;
   expect(s.vitoChats?.[0]?.deleted_at).toBeTruthy()
 })
 
-test('each one sees the questions left; used up, the box closes and says when they come back', async ({ page }) => {
+test('the use shows as a small ring in percent; a tap tells the day, the month and when they renew; used up, the box closes', async ({ page }, info) => {
   const s: FakeState = { ...state(), vitoAnswers: ['Listo.'] }
   await installFakeSupabase(page, s, 'supervisor')
   await page.goto('/s/vito')
-  await expect(page.getByText('Te quedan 37 preguntas hoy')).toBeVisible()
+  const ring = page.getByRole('button', { name: /^Uso de Vito: 8 % usado/ })
+  await expect(ring).toBeVisible()
+  await ring.click()
+  const detail = page.getByRole('dialog', { name: 'Uso de Vito' })
+  await expect(detail.getByText('Tu día', { exact: true })).toBeVisible()
+  await expect(detail.getByText('Te queda 92 %. Se renueva mañana a las 00:00.')).toBeVisible()
+  await expect(detail.getByText(/^Te queda 94 %\. Se renueva el 1 de/)).toBeVisible()
+  await page.screenshot({ path: `test-results/vito-usage-${info.project.name}.png` })
+  await page.keyboard.press('Escape')
+  await expect(detail).toHaveCount(0)
+
   s.vitoQuota = { month_used: 121, month_limit: 2000, my_today: 40, my_daily_limit: 40 }
-  await page.getByRole('button', { name: '¿Cómo viene el equipo hoy?' }).click()
-  await expect(page.getByText('Ya usaste tus preguntas de hoy: mañana se renuevan.')).toBeVisible()
-  await expect(page.getByRole('textbox', { name: 'Preguntale a Vito' })).toBeVisible()
+  await askVito(page, '¿Cómo viene el equipo hoy?')
+  await expect(page.getByRole('button', { name: /^Uso de Vito: 100 % usado/ })).toBeVisible()
+  await page.getByRole('button', { name: /^Uso de Vito/ }).click()
+  await expect(page.getByText('Llegaste al uso de hoy. Se renueva mañana a las 00:00.')).toBeVisible()
   await page.getByRole('textbox', { name: 'Preguntale a Vito' }).fill('¿Y mañana?')
   await expect(page.getByRole('button', { name: 'Enviar' })).toBeDisabled()
 })
@@ -149,7 +167,7 @@ test('a wide table fits a phone: whole words, it scrolls sideways', async ({ pag
   const s: FakeState = { ...state(), vitoAnswers: [`El equipo hoy:\n\n${head}\n|---|---|---|---|---|---|---|---|\n${row}\n${row}`] }
   await installFakeSupabase(page, s, 'supervisor')
   await page.goto('/s/vito')
-  await page.getByRole('button', { name: '¿Cómo viene el equipo hoy?' }).click()
+  await askVito(page, '¿Cómo viene el equipo hoy?')
   const table = page.getByRole('region', { name: 'Tabla (se puede desplazar)' })
   await expect(table).toBeVisible()
   // Headers and names in one line each, never a letter per line.
