@@ -39,6 +39,7 @@ import { Route as AppSStoresRouteImport } from './../routes/_app/s.stores'
 import { Route as AppSTemplatesRouteImport } from './../routes/_app/s.templates'
 import { Route as AppSTodayRouteImport } from './../routes/_app/s.today'
 import { Route as AppSUsersRouteImport } from './../routes/_app/s.users'
+import { Route as AppSVitoRouteImport } from './../routes/_app/s.vito'
 import { Route as AppSWorkdayRouteImport } from './../routes/_app/s.workday'
 import { Route as AppStoresStoreIdRouteImport } from './../routes/_app/stores.$storeId'
 import { Route as AppVisitVisitIdRouteImport } from './../routes/_app/visit.$visitId'
@@ -195,6 +196,11 @@ const AppSUsersRoute = AppSUsersRouteImport.update({
   path: '/s/users',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSVitoRoute = AppSVitoRouteImport.update({
+  id: '/s/vito',
+  path: '/s/vito',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSWorkdayRoute = AppSWorkdayRouteImport.update({
   id: '/s/workday',
   path: '/s/workday',
@@ -255,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/s/templates': typeof AppSTemplatesRoute
   '/s/today': typeof AppSTodayRoute
   '/s/users': typeof AppSUsersRoute
+  '/s/vito': typeof AppSVitoRoute
   '/s/workday': typeof AppSWorkdayRoute
   '/stores/$storeId': typeof AppStoresStoreIdRoute
   '/visit/$visitId': typeof AppVisitVisitIdRoute
@@ -291,6 +298,7 @@ export interface FileRoutesByTo {
   '/s/templates': typeof AppSTemplatesRoute
   '/s/today': typeof AppSTodayRoute
   '/s/users': typeof AppSUsersRoute
+  '/s/vito': typeof AppSVitoRoute
   '/s/workday': typeof AppSWorkdayRoute
   '/stores/$storeId': typeof AppStoresStoreIdRoute
   '/visit/$visitId': typeof AppVisitVisitIdRoute
@@ -330,6 +338,7 @@ export interface FileRoutesById {
   '/_app/s/templates': typeof AppSTemplatesRoute
   '/_app/s/today': typeof AppSTodayRoute
   '/_app/s/users': typeof AppSUsersRoute
+  '/_app/s/vito': typeof AppSVitoRoute
   '/_app/s/workday': typeof AppSWorkdayRoute
   '/_app/stores/$storeId': typeof AppStoresStoreIdRoute
   '/_app/visit/$visitId': typeof AppVisitVisitIdRoute
@@ -369,6 +378,7 @@ export interface FileRouteTypes {
     | '/s/templates'
     | '/s/today'
     | '/s/users'
+    | '/s/vito'
     | '/s/workday'
     | '/stores/$storeId'
     | '/visit/$visitId'
@@ -405,6 +415,7 @@ export interface FileRouteTypes {
     | '/s/templates'
     | '/s/today'
     | '/s/users'
+    | '/s/vito'
     | '/s/workday'
     | '/stores/$storeId'
     | '/visit/$visitId'
@@ -443,6 +454,7 @@ export interface FileRouteTypes {
     | '/_app/s/templates'
     | '/_app/s/today'
     | '/_app/s/users'
+    | '/_app/s/vito'
     | '/_app/s/workday'
     | '/_app/stores/$storeId'
     | '/_app/visit/$visitId'
@@ -674,6 +686,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSUsersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/s/vito': {
+      id: '/_app/s/vito'
+      path: '/s/vito'
+      fullPath: '/s/vito'
+      preLoaderRoute: typeof AppSVitoRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/s/workday': {
       id: '/_app/s/workday'
       path: '/s/workday'
@@ -755,6 +774,7 @@ interface AppRouteChildren {
   AppSTemplatesRoute: typeof AppSTemplatesRoute
   AppSTodayRoute: typeof AppSTodayRoute
   AppSUsersRoute: typeof AppSUsersRoute
+  AppSVitoRoute: typeof AppSVitoRoute
   AppSWorkdayRoute: typeof AppSWorkdayRoute
   AppStoresStoreIdRoute: typeof AppStoresStoreIdRoute
   AppVisitVisitIdRoute: typeof AppVisitVisitIdRoute
@@ -785,6 +805,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSTemplatesRoute: AppSTemplatesRoute,
   AppSTodayRoute: AppSTodayRoute,
   AppSUsersRoute: AppSUsersRoute,
+  AppSVitoRoute: AppSVitoRoute,
   AppSWorkdayRoute: AppSWorkdayRoute,
   AppStoresStoreIdRoute: AppStoresStoreIdRoute,
   AppVisitVisitIdRoute: AppVisitVisitIdRoute,
