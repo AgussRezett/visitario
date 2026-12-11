@@ -1,5 +1,7 @@
 import type { FakeState, Row } from './fake-state'
+import type { Route } from '@playwright/test'
 import { moveVisits } from './fake-move'
+import { handleAssistant } from './fake-assistant'
 
 interface Ctx {
   path: string
@@ -7,10 +9,13 @@ interface Ctx {
   state: FakeState
   json: (body: unknown, status?: number) => Promise<void>
   body: () => Row
+  route: Route
 }
 
 /** Operativos: the day's list, the actions (recorded) and the company's activadores to pick. */
-export async function handleOperation({ path, url, state, json, body }: Ctx): Promise<true | undefined> {
+export async function handleOperation({ path, url, state, json, body, route }: Ctx): Promise<true | undefined> {
+  // Vito's tables and function, scripted.
+  if (await handleAssistant({ path, state, route, json, body })) return true
   const send = async (b: unknown, status?: number) => {
     await json(b, status)
     return true as const

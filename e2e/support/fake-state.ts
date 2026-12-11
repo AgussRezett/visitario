@@ -83,6 +83,11 @@ export interface FakeState {
   route?: Row
   routeAsked?: Row[]
   moved?: Row[]
+  /** Vito: its conversations and messages, what was asked, and the answers to give, in order. */
+  vitoChats?: Row[]
+  vitoMessages?: Row[]
+  vitoAsked?: Row[]
+  vitoAnswers?: string[]
   /** The visits' history (visit_event). */
   events?: Row[]
   /** The path by streets the route service draws for a fixed order. */

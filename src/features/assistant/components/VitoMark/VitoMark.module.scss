@@ -1,0 +1,52 @@
+@use '@/styles/abstracts' as *;
+
+// Vito's face: the lime square of Visitario's tick, with its V in forest.
+.mark {
+  @include center;
+  flex-shrink: 0;
+  border-radius: $radius-md;
+  background: $color-lime;
+  font-weight: $weight-extrabold;
+  color: $color-forest;
+  line-height: 1;
+}
+
+.sm {
+  @include square(space(8));
+  @include text(small);
+  font-weight: $weight-extrabold;
+}
+
+.md {
+  @include square(space(11));
+  @include text(title);
+  font-weight: $weight-extrabold;
+}
+
+.lg {
+  @include square(space(16));
+  @include heading(display);
+  border-radius: $radius-lg;
+}
+
+// Working on an answer: it breathes.
+.thinking {
+  animation: breathe 1.4s $ease-standard infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+}

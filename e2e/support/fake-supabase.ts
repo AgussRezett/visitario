@@ -125,7 +125,7 @@ export async function installFakeSupabase(page: Page, state: FakeState, role: 'm
     if (platform) return platform
     const handled = await handleAdmin({ path, url, req, route, state, json, body })
     if (handled) return handled
-    const operation = await handleOperation({ path, url, state, json, body })
+    const operation = await handleOperation({ path, url, state, json, body, route })
     if (operation) return operation
     if (path.endsWith('/membership')) {
       return json(state.memberships ?? [{ id: 'm1', company_id: COMPANY, roles: ['merchandiser'], status: 'active', starts_on: '2026-10-01', company: { name: 'Panda' } }])

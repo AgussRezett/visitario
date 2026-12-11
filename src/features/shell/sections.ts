@@ -1,4 +1,4 @@
-import { BarChart3, Building2, CalendarDays, FileText, Inbox, LayoutGrid, MapPin, MapPinned, Megaphone, MessageSquareText, Route, Store, Tags, Users, type LucideIcon } from 'lucide-react'
+import { BarChart3, Bot, Building2, CalendarDays, FileText, Inbox, LayoutGrid, MapPin, MapPinned, Megaphone, MessageSquareText, Route, Store, Tags, Users, type LucideIcon } from 'lucide-react'
 import type { Role } from '@/domain/roles'
 
 export interface Section {
@@ -32,6 +32,7 @@ export const SECTIONS: Record<Role, Section[]> = {
     { slug: 'issues', label: 'Novedades', title: 'Novedades', icon: Megaphone, stage: 7, summary: 'Lo que los activadores vieron en los locales: pedidos, falta de stock, precios.', more: true },
     { slug: 'map', label: 'Mapa', title: 'Mapa de puntos', icon: MapPinned, stage: 7, summary: 'Los puntos de venta en el mapa, por vendedor, última visita, canal o trato.', more: true },
     { slug: 'reports', label: 'Reportes', title: 'Reportes', icon: BarChart3, stage: 6, summary: 'El período en números: tendencias, activadores, cobertura y estimados; y los informes del día.', more: true },
+    { slug: 'vito', label: 'Vito', title: 'Vito', icon: Bot, stage: 8, summary: 'Tu asistente: preguntale por el equipo, las jornadas y los locales.', more: true },
   ],
   admin: [
     { slug: 'users', label: 'Usuarios', title: 'Usuarios y equipos', icon: Users, stage: 5, summary: 'Altas por DNI, roles y equipos.' },
@@ -41,6 +42,7 @@ export const SECTIONS: Record<Role, Section[]> = {
     { slug: 'stores', label: 'Directorio', title: 'Directorio', icon: Store, stage: 5, summary: 'Los comercios de la empresa con su historial de visitas.' },
     { slug: 'map', label: 'Mapa', title: 'Mapa de puntos', icon: MapPinned, stage: 7, summary: 'Los puntos de venta en el mapa, por vendedor, última visita, canal o trato.' },
     { slug: 'reports', label: 'Reportes', title: 'Reportes', icon: BarChart3, stage: 6, summary: 'El período en números: tendencias, activadores, cobertura y estimados.', more: true },
+    { slug: 'vito', label: 'Vito', title: 'Vito', icon: Bot, stage: 8, summary: 'Tu asistente: preguntale por el equipo y los locales.', more: true },
   ],
 }
 
