@@ -224,3 +224,20 @@
   margin-top: auto;
   padding: space(4) space(3) 0;
 }
+
+// Vito's button: the content's bottom corner, above the tabs on phones.
+.corner {
+  grid-area: main;
+  align-self: end;
+  justify-self: end;
+  z-index: 1;
+  margin: space(4) space(5);
+
+  &:empty {
+    display: none;
+  }
+
+  @include up(lg) {
+    margin: space(6) space(8);
+  }
+}

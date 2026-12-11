@@ -73,3 +73,12 @@ ol.list {
     border-bottom: 0;
   }
 }
+
+.link {
+  color: inherit;
+  font-weight: $weight-bold;
+  text-decoration: underline;
+  text-decoration-color: $color-lime;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}

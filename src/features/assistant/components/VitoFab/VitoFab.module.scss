@@ -1,0 +1,17 @@
+@use '@/styles/abstracts' as *;
+
+// Vito's face on forest, floating at the corner of the content.
+.fab {
+  @include center;
+  @include square(space(14));
+  border-radius: $radius-lg;
+  background: $color-forest;
+  box-shadow: $shadow-sheet;
+  text-decoration: none;
+  transition: transform 150ms ease;
+
+  @include hover {
+    background: $color-forest-hover;
+    transform: translateY(-2px);
+  }
+}
