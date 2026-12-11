@@ -65,6 +65,81 @@ export type Database = {
         }
         Relationships: []
       }
+      assistant_conversation: {
+        Row: {
+          company_id: string
+          created_at: string
+          deleted_at: string | null
+          id: string
+          person_id: string
+          title: string | null
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          company_id: string
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          person_id: string
+          title?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          person_id?: string
+          title?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Relationships: []
+      }
+      assistant_message: {
+        Row: {
+          company_id: string
+          content: string
+          conversation_id: string
+          cost_micro_usd: number | null
+          created_at: string
+          id: number
+          input_tokens: number | null
+          model: string | null
+          output_tokens: number | null
+          role: string
+          tools: Json
+        }
+        Insert: {
+          company_id: string
+          content: string
+          conversation_id: string
+          cost_micro_usd?: number | null
+          created_at?: string
+          id?: never
+          input_tokens?: number | null
+          model?: string | null
+          output_tokens?: number | null
+          role: string
+          tools?: Json
+        }
+        Update: {
+          company_id?: string
+          content?: string
+          conversation_id?: string
+          cost_micro_usd?: number | null
+          created_at?: string
+          id?: never
+          input_tokens?: number | null
+          model?: string | null
+          output_tokens?: number | null
+          role?: string
+          tools?: Json
+        }
+        Relationships: []
+      }
       activation_request: {
         Row: {
           answer: string | null
