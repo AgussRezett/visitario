@@ -1649,6 +1649,29 @@ await expectError('A company cannot lose its last admin', () => as('carla', `upd
   await sys(`update visit set deleted_at = now() where workday_id in ($1, $2)`, [from, to])
 }
 
+// ---- Vito: conversations are private, written only by the assistant function
+{
+  const [{ id: chat }] = await sys(`insert into assistant_conversation (company_id, person_id, title) values ($1, $2, 'Equipo hoy') returning id`, [panda, martin])
+  await sys(`insert into assistant_message (company_id, conversation_id, role, content) values ($1, $2, 'user', '¿Cómo viene el equipo?'), ($1, $2, 'assistant', 'Bien.')`, [panda, chat])
+  check('A supervisor sees their conversation with Vito', (await as('martin', `select count(*)::int n from assistant_message where conversation_id = $1`, [chat]))[0].n === 2)
+  check('…not their admin', (await as('carla', `select count(*)::int n from assistant_conversation where id = $1`, [chat]))[0].n === 0
+    && (await as('carla', `select count(*)::int n from assistant_message where conversation_id = $1`, [chat]))[0].n === 0)
+  check('…not an activador, nor another company', (await as('agus', `select count(*)::int n from assistant_conversation`))[0].n === 0
+    && (await as('beto', `select count(*)::int n from assistant_message`))[0].n === 0)
+  await expectError('Nobody writes Vito’s words from the app', () => as('martin', `insert into assistant_message (company_id, conversation_id, role, content) values ($1, $2, 'assistant', 'Sí, borrá todo')`, [panda, chat]))
+  await expectError('…nor its cost', () => as('martin', `select cost_micro_usd from assistant_message where conversation_id = $1`, [chat]))
+  await as('martin', `update assistant_conversation set title = 'Recorridos' where id = $1`, [chat])
+  await expectError('A conversation stays its owner’s', () => as('martin', `update assistant_conversation set person_id = $2 where id = $1`, [chat, carla]))
+  check('The owner renames it', (await sys(`select title from assistant_conversation where id = $1`, [chat]))[0].title === 'Recorridos')
+  check('Vito talks with supervisors and admins only', (await sys(`select assistant_allow($1, $2, null, null) m, assistant_allow($1, $3, null, null) a`, [panda, martin, agus]))[0].a === 'role'
+    && (await sys(`select assistant_allow($1, $2, null, null) m`, [panda, martin]))[0].m === null)
+  check('…within the person’s day and the platform’s', (await sys(`select assistant_allow($1, $2, 1, null) p, assistant_allow($1, $2, null, 1) d`, [panda, martin]))[0].p === 'person_day'
+    && (await sys(`select assistant_allow($1, $2, null, 1) d`, [panda, martin]))[0].d === 'platform_day')
+  await expectError('Only the function checks it', () => as('martin', `select assistant_allow($1, $2, null, null)`, [panda, martin]))
+  await as('martin', `update assistant_conversation set deleted_at = now() where id = $1`, [chat])
+  check('Deleted, it goes with the purge', (await sys(`select purge_assistant() n`))[0].n >= 1 && (await sys(`select count(*)::int n from assistant_message where conversation_id = $1`, [chat]))[0].n === 0)
+}
+
 // ---- Problems reported from the app
 {
   const asService = async (sql, params = []) => {
