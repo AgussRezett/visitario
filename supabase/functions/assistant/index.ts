@@ -1,6 +1,6 @@
 // Vito, the assistant for supervisors and admins.
-//   POST { company, conversation?, message }  →  text/event-stream:
-//     conversation {id}  ·  tool {name, label}  ·  answer {id, text}  ·  error {code}  ·  done
+//   POST { company, conversation?, message, replace? }  →  text/event-stream:
+//     conversation {id, question}  ·  tool {name, label}  ·  answer {id, text}  ·  error {code}  ·  done
 // Everything it looks up runs with the caller's own session (RLS, guards): it sees and does only
 // what they could in the app. The conversation is written here (service role), so its words,
 // model and cost can't be forged from the app. Limits: the company must have AI in its plan,
@@ -54,11 +54,13 @@ Deno.serve(async (req) => {
   const model = modelFromEnv(env)
   if (!model) return json({ error: 'not_configured' }, 503)
 
-  const body = (await req.json().catch(() => null)) as { company?: unknown; conversation?: unknown; message?: unknown } | null
+  const body = (await req.json().catch(() => null)) as { company?: unknown; conversation?: unknown; message?: unknown; replace?: unknown } | null
   const company = String(body?.company ?? '')
   const conversation = body?.conversation ? String(body.conversation) : null
   const message = typeof body?.message === 'string' ? body.message.trim() : ''
-  if (!UUID.test(company) || (conversation && !UUID.test(conversation)) || !message || message.length > MAX_MESSAGE) {
+  // Retrying or editing: the person's question this replaces (it and everything after it go).
+  const replace = Number.isSafeInteger(body?.replace) && Number(body?.replace) > 0 ? Number(body?.replace) : null
+  if (!UUID.test(company) || (conversation && !UUID.test(conversation)) || (replace && !conversation) || !message || message.length > MAX_MESSAGE) {
     return json({ error: 'invalid' }, 400)
   }
 
@@ -80,6 +82,13 @@ Deno.serve(async (req) => {
     const { data: own } = await admin.from('assistant_conversation').select('id')
       .eq('id', chatId).eq('company_id', company).eq('person_id', person.id).is('deleted_at', null).maybeSingle()
     if (!own) return json({ error: 'not_found' }, 404)
+    if (replace) {
+      const { data: target } = await admin.from('assistant_message').select('id')
+        .eq('id', replace).eq('conversation_id', chatId).eq('role', 'user').is('replaced_at', null).maybeSingle()
+      if (!target) return json({ error: 'not_found' }, 404)
+      await admin.from('assistant_message').update({ replaced_at: new Date().toISOString() })
+        .eq('conversation_id', chatId).gte('id', replace).is('replaced_at', null)
+    }
   } else {
     const { data: created, error } = await admin.from('assistant_conversation')
       .insert({ company_id: company, person_id: person.id, title: message.replace(/\s+/g, ' ').slice(0, 60) }).select('id').single()
@@ -87,8 +96,9 @@ Deno.serve(async (req) => {
     chatId = created.id as string
   }
   const { data: past } = await admin.from('assistant_message').select('role, content')
-    .eq('conversation_id', chatId).order('id', { ascending: false }).limit(HISTORY)
-  await admin.from('assistant_message').insert({ company_id: company, conversation_id: chatId, role: 'user', content: message })
+    .eq('conversation_id', chatId).is('replaced_at', null).order('id', { ascending: false }).limit(HISTORY)
+  const { data: asked } = await admin.from('assistant_message')
+    .insert({ company_id: company, conversation_id: chatId, role: 'user', content: message }).select('id').single()
 
   const [{ data: firm }, { data: member }] = await Promise.all([
     admin.from('company').select('name').eq('id', company).single(),
@@ -110,7 +120,7 @@ Deno.serve(async (req) => {
   const stream = new ReadableStream({
     async start(controller) {
       const send = (event: string, data: unknown) => controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`))
-      send('conversation', { id: chatId })
+      send('conversation', { id: chatId, question: asked?.id ?? null })
       try {
         const turn = await runTurn({
           model, system, history, tools: TOOLS, ctx: { db: asPerson, company, today: today.date },
@@ -123,6 +133,8 @@ Deno.serve(async (req) => {
         await admin.from('assistant_conversation').update({ updated_at: new Date().toISOString() }).eq('id', chatId)
         send('answer', { id: saved?.id ?? null, text: turn.text })
       } catch (e) {
+        // What failed, for the function's logs (the provider's status and message; never keys).
+        console.error('assistant: turn failed', e instanceof ProviderError ? e.code : 'error', e instanceof Error ? e.message.slice(0, 600) : String(e))
         send('error', { code: e instanceof ProviderError ? e.code : 'ai_failed' })
       } finally {
         send('done', {})
