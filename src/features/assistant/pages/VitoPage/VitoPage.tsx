@@ -5,11 +5,13 @@ import { History, SquarePen, Trash2 } from 'lucide-react'
 import { Sheet } from '@/ui/Sheet'
 import { useConfirm } from '@/ui/ConfirmDialog'
 import { useWorkContext } from '@/features/workday/context'
-import { ask, assistantKeys, conversationsQuery, messagesQuery, useConversationActions } from '@/features/assistant/api'
+import { ask, assistantKeys, assistantQuotaQuery, conversationsQuery, messagesQuery, useConversationActions } from '@/features/assistant/api'
+import { vitoQuota } from '@/domain/vito-quota'
 import { VitoMark } from '@/features/assistant/components/VitoMark'
 import { ChatThread, type Failure, type Pending } from './ChatThread'
 import { Composer } from './Composer'
 import { ConversationList } from './ConversationList'
+import { Usage } from './Usage'
 import styles from './VitoPage.module.scss'
 
 const SUGGESTIONS = ['¿Cómo viene el equipo hoy?', '¿Quién tiene visitas para corregir?', '¿Cómo terminó el equipo ayer?', 'Buscá el local de Cabildo 2280']
@@ -22,6 +24,7 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
   const client = useQueryClient()
   const list = useQuery({ ...conversationsQuery(companyId), enabled: Boolean(companyId) })
   const messages = useQuery({ ...messagesQuery(conversation ?? ''), enabled: Boolean(conversation) })
+  const quota = useQuery({ ...assistantQuotaQuery(companyId), enabled: Boolean(companyId) })
   const actions = useConversationActions(companyId)
   const { confirm, dialog } = useConfirm()
   const [pending, setPending] = useState<Pending | null>(null)
@@ -53,7 +56,7 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
       else if (e.type === 'error') failed = e.code
     }).catch(() => { failed = 'ai_failed' })
     if (chat) await client.invalidateQueries({ queryKey: assistantKeys.messages(chat) })
-    await actions.refresh()
+    await Promise.all([actions.refresh(), client.invalidateQueries({ queryKey: assistantKeys.quota(companyId) })])
     if (failed) setFailure({ code: failed, question: text, saved })
     setPending(null)
   }
@@ -69,7 +72,10 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
   const current = conversations.find((c) => c.id === conversation)
   const shown = conversation ? messages.data ?? [] : []
   const fresh = !conversation && !pending && !failure
-  const busy = Boolean(pending) || !companyId
+  const left = quota.data ? vitoQuota(quota.data) : null
+  // Out of questions (the day, the month or the plan): nothing to send until they come back.
+  const closed = left?.left === 0
+  const busy = Boolean(pending) || !companyId || closed
   const conversationList = (
     <ConversationList conversations={conversations} current={conversation} onOpen={open} onRemove={(id) => void remove(id)} />
   )
@@ -89,10 +95,10 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
               <button type="button" className={styles.history} aria-label="Conversaciones" onClick={() => setListOpen(true)}><History size={20} aria-hidden /></button>
             ) : null}
             {conversation ? (
-              <button type="button" className={styles.icon} aria-label="Borrar esta conversación" disabled={busy} onClick={() => void remove(conversation)}><Trash2 size={19} aria-hidden /></button>
+              <button type="button" className={styles.icon} aria-label="Borrar esta conversación" disabled={Boolean(pending)} onClick={() => void remove(conversation)}><Trash2 size={19} aria-hidden /></button>
             ) : null}
             {!fresh ? (
-              <button type="button" className={styles.history} aria-label="Nueva conversación" disabled={busy} onClick={() => open(null)}><SquarePen size={19} aria-hidden /></button>
+              <button type="button" className={styles.history} aria-label="Nueva conversación" disabled={Boolean(pending)} onClick={() => open(null)}><SquarePen size={19} aria-hidden /></button>
             ) : null}
           </div>
         </header>
@@ -119,7 +125,7 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
 
         <footer className={styles.foot}>
           <Composer key={question ?? ''} initial={question} busy={busy} onSend={(q) => void send(q)} />
-          <p className={styles.note}>Vito puede equivocarse: revisá los datos importantes.</p>
+          <Usage quota={left} />
         </footer>
       </section>
 

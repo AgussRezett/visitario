@@ -15,6 +15,7 @@ import { companyQuery, exportCsv, saveFile, subscriptionQuery, usageQuery, useCo
 import { SupportLog } from './SupportLog'
 import { CloseCompany } from './CloseCompany'
 import { AiUsage } from './AiUsage'
+import { VitoUsage } from './VitoUsage'
 import { SlidesTemplate } from './SlidesTemplate'
 import styles from './CompanyPage.module.scss'
 
@@ -131,6 +132,9 @@ export function CompanyPage() {
         </section>
 
         <AiUsage companyId={ctx.companyId} perPerson={c ? c.aiDailyPerPerson : undefined} onPerPerson={(n) => update.mutate({ aiDailyPerPerson: n })}
+          cardClass={styles.card} headingClass={styles.heading} helpClass={styles.help} />
+
+        <VitoUsage companyId={ctx.companyId} perPerson={c ? c.assistantDailyPerPerson : undefined} onPerPerson={(n) => update.mutate({ assistantDailyPerPerson: n })}
           cardClass={styles.card} headingClass={styles.heading} helpClass={styles.help} />
 
         {c ? <SlidesTemplate company={c} cardClass={styles.card} headingClass={styles.heading} helpClass={styles.help} /> : null}

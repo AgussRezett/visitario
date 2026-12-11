@@ -27,6 +27,10 @@ function Line({ parts }: { parts: Inline[] }) {
   )
 }
 
+// A cell that is a figure ("4", "12,5 %", "2 de 7", "14:06", "-") stays on one line.
+const FIGURE = /^(?:[-–—]|[\d.,:%$\s]+|\d+ de \d+)$/
+const figure = (parts: Inline[]) => FIGURE.test(parts.map((p) => p.text).join('').trim())
+
 /** An answer of Vito's: its light Markdown drawn as elements (never as HTML). */
 export function VitoText({ text }: { text: string }) {
   return (
@@ -39,10 +43,10 @@ export function VitoText({ text }: { text: string }) {
         }
         if (b.kind === 'table') {
           return (
-            <div key={i} className={styles.tableWrap}>
+            <div key={i} className={styles.tableWrap} tabIndex={0} role="region" aria-label="Tabla (se puede desplazar)">
               <table className={styles.table}>
-                <thead><tr>{b.head.map((c, j) => <th key={j}><Line parts={c} /></th>)}</tr></thead>
-                <tbody>{b.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k}><Line parts={c} /></td>)}</tr>)}</tbody>
+                <thead><tr>{b.head.map((c, j) => <th key={j} scope="col"><Line parts={c} /></th>)}</tr></thead>
+                <tbody>{b.rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k} className={k > 0 && figure(c) ? styles.number : undefined}><Line parts={c} /></td>)}</tr>)}</tbody>
               </table>
             </div>
           )

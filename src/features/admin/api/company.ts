@@ -24,6 +24,8 @@ export interface CompanySettings {
   slidesPagePath: string | null
   /** AI captures each person may use a day (null: no limit). */
   aiDailyPerPerson: number | null
+  /** Questions to Vito each person may ask a day (null: no limit). */
+  assistantDailyPerPerson: number | null
 }
 
 export const companyQuery = (companyId: string) =>
@@ -32,7 +34,7 @@ export const companyQuery = (companyId: string) =>
     queryFn: async (): Promise<CompanySettings> => {
       const { data, error } = await supabase
         .from('company')
-        .select('id, name, kind, geocoding_scope, show_whatsapp, messages_before, messages_after, photo_retention_months, logo_version, shift_start, shift_end, slides_cover_path, slides_page_path, ai_daily_per_person')
+        .select('id, name, kind, geocoding_scope, show_whatsapp, messages_before, messages_after, photo_retention_months, logo_version, shift_start, shift_end, slides_cover_path, slides_page_path, ai_daily_per_person, assistant_daily_per_person')
         .eq('id', companyId)
         .single()
       if (error) throw error
@@ -51,6 +53,7 @@ export const companyQuery = (companyId: string) =>
         slidesCoverPath: data.slides_cover_path,
         slidesPagePath: data.slides_page_path,
         aiDailyPerPerson: data.ai_daily_per_person,
+        assistantDailyPerPerson: data.assistant_daily_per_person,
       }
     },
   })
@@ -65,6 +68,7 @@ export interface CompanyChange {
   shiftStart?: string
   shiftEnd?: string
   aiDailyPerPerson?: number | null
+  assistantDailyPerPerson?: number | null
 }
 
 export function useCompanyUpdate(companyId: string) {
@@ -73,7 +77,7 @@ export function useCompanyUpdate(companyId: string) {
     mutationFn: async (c: CompanyChange) => {
       const { error } = await supabase
         .from('company')
-        .update({ name: c.name, geocoding_scope: c.geocodingScope, show_whatsapp: c.showWhatsapp, messages_before: c.messagesBefore, messages_after: c.messagesAfter, photo_retention_months: c.photoRetentionMonths, shift_start: c.shiftStart, shift_end: c.shiftEnd, ai_daily_per_person: c.aiDailyPerPerson })
+        .update({ name: c.name, geocoding_scope: c.geocodingScope, show_whatsapp: c.showWhatsapp, messages_before: c.messagesBefore, messages_after: c.messagesAfter, photo_retention_months: c.photoRetentionMonths, shift_start: c.shiftStart, shift_end: c.shiftEnd, ai_daily_per_person: c.aiDailyPerPerson, assistant_daily_per_person: c.assistantDailyPerPerson })
         .eq('id', companyId)
       if (error) throw new Error('No pudimos guardar el cambio. Probá de nuevo.')
     },
@@ -84,6 +88,7 @@ export function useCompanyUpdate(companyId: string) {
         qc.invalidateQueries({ queryKey: ['me'] }),
         qc.invalidateQueries({ queryKey: ['team', 'shifts', companyId] }),
         qc.invalidateQueries({ queryKey: ['ai-quota', companyId] }),
+        qc.invalidateQueries({ queryKey: ['assistant', 'quota', companyId] }),
       ]),
   })
 }
