@@ -11,6 +11,8 @@ interface CameraControlsProps {
   /** Which lens is on (-1: none of them). */
   active: number
   onLens: (lens: Lens) => void
+  /** One more tool at the end of the column (saying the photo is sideways). */
+  extra?: React.ReactNode
 }
 
 type Panel = 'light' | 'focus' | null
@@ -19,11 +21,11 @@ type Panel = 'light' | 'focus' | null
  * The camera's controls over the picture, only those the phone allows: the flashlight, the
  * light, focus by hand, the focus fixed by a tap, and the lenses (0.5x, 1x, 2x) under it.
  */
-export function CameraControls({ controls: c, lenses, active, onLens }: CameraControlsProps) {
+export function CameraControls({ controls: c, lenses, active, onLens, extra }: CameraControlsProps) {
   const [panel, setPanel] = useState<Panel>(null)
   const { caps } = c
   const toggle = (p: Exclude<Panel, null>) => setPanel((now) => (now === p ? null : p))
-  const tools = caps.torch || caps.exposure || caps.manualFocus
+  const tools = caps.torch || caps.exposure || caps.manualFocus || extra
 
   return (
     <>
@@ -44,6 +46,7 @@ export function CameraControls({ controls: c, lenses, active, onLens }: CameraCo
               <ScanEye size={20} aria-hidden />
             </button>
           ) : null}
+          {extra}
         </div>
       ) : null}
 

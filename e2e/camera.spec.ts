@@ -49,6 +49,8 @@ test('held sideways it says the photo goes out lying down; a tap focuses where t
   await page.screenshot({ path: 'test-results/camera-sideways-mobile.png' })
   await tilt(0.2, 9.7)
   await expect(camera.getByText('Foto horizontal')).toHaveCount(0)
+  // The tilt is read: nothing to say by hand.
+  await expect(camera.getByRole('button', { name: /Foto horizontal|Detectar/ })).toHaveCount(0)
   // The test camera cannot focus: the phone's own camera is one tap away.
   const chooser = page.waitForEvent('filechooser')
   await camera.getByRole('button', { name: 'Cámara del celular' }).click()

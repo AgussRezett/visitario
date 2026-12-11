@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { Camera, Cloud, Crop as CropIcon, Download, RefreshCw, Share2, Trash2, X, Clock } from 'lucide-react'
+import { Camera, Clock, Cloud, Crop as CropIcon, Download, RefreshCw, RotateCw, Share2, Trash2, X } from 'lucide-react'
 import type { Crop } from '@/domain/crop'
 import { formatTime } from '@/domain/dates'
 import { canShare, share } from '@/lib/share'
@@ -10,6 +10,7 @@ import { croppedBlob } from '@/features/workday/api/crop-file'
 import { useUploadState } from '@/features/sync/hooks'
 import { useOnline } from '@/lib/online'
 import { PhotoPicker } from '@/features/workday/components/PhotoPicker'
+import { RotateSheet } from '@/features/workday/components/RotateSheet'
 import { CropSheet } from '@/features/workday/components/CropSheet'
 import { PhotoImage } from '@/features/workday/components/PhotoImage'
 import styles from './PhotoViewer.module.scss'
@@ -26,6 +27,8 @@ interface PhotoViewerProps {
   onRetry?: (photo: Photo) => void
   /** Who may crop gets "Recortar"; null shows the photo whole again. */
   onCrop?: (photo: Photo, crop: Crop | null) => unknown
+  /** The photo turned: its turned file and the quarter turns clockwise (it replaces it). */
+  onRotate?: (photo: Photo, file: File, quarters: number) => unknown
   /** The photo as it is now (its crop may have changed since the viewer opened). */
   latest?: (id: string) => Photo | undefined
   /** Each photo's own title, when the photos are of different displays ("1 Primaria · antes"). */
@@ -36,7 +39,7 @@ interface PhotoViewerProps {
 const SWIPE = 48
 
 /** Full-screen viewer for the photos of a visit or a display (wireframes A15 / AD12). */
-export function PhotoViewer({ photos, startId, title: fallbackTitle, subtitle, urlFor, onClose, onReplace, onDelete, onRetry, onCrop, latest, captionFor }: PhotoViewerProps) {
+export function PhotoViewer({ photos, startId, title: fallbackTitle, subtitle, urlFor, onClose, onReplace, onDelete, onRetry, onCrop, onRotate, latest, captionFor }: PhotoViewerProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const [index, setIndex] = useState(0)
   const open = startId !== null
@@ -55,6 +58,7 @@ export function PhotoViewer({ photos, startId, title: fallbackTitle, subtitle, u
   const photo = (listed && latest?.(listed.id)) ?? listed
   const url = photo ? urlFor(photo.id) : undefined
   const [cropping, setCropping] = useState(false)
+  const [turning, setTurning] = useState(false)
   const [saving, setSaving] = useState(false)
   const title = (listed && captionFor?.(listed)) || fallbackTitle
   const many = photos.length > 1
@@ -81,7 +85,7 @@ export function PhotoViewer({ photos, startId, title: fallbackTitle, subtitle, u
     else move(step)
   }
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!many || cropping) return
+    if (!many || cropping || turning) return
     if (e.key === 'ArrowRight') move(1)
     else if (e.key === 'ArrowLeft') move(-1)
   }
@@ -99,10 +103,12 @@ export function PhotoViewer({ photos, startId, title: fallbackTitle, subtitle, u
     }
   }
 
+  // The bucket's links can be shown but not read: the bytes come through the photos function.
+  const wholeBlob = async () => (photo ? localPhotoBlob(photo.id) ?? (url ? await photoFile(photo.id).catch(() => null) : null) : null)
+
   const sharePhoto = async () => {
     if (!photo) return
-    // The bucket's links can be shown but not read: the bytes come through the photos function.
-    const whole = localPhotoBlob(photo.id) ?? (url ? await photoFile(photo.id).catch(() => null) : null)
+    const whole = await wholeBlob()
     const blob = whole ? await croppedBlob(whole, photo.crop).catch(() => whole) : null
     const files = blob ? [new File([blob], `${title}.jpg`, { type: 'image/jpeg' })] : undefined
     await share({ title, text: subtitle, files })
@@ -158,6 +164,11 @@ export function PhotoViewer({ photos, startId, title: fallbackTitle, subtitle, u
                 <CropIcon size={22} aria-hidden />Recortar
               </button>
             ) : null}
+            {onRotate && url ? (
+              <button type="button" className={styles.action} onClick={() => setTurning(true)}>
+                <RotateCw size={22} aria-hidden />Girar
+              </button>
+            ) : null}
             {onReplace ? (
               <PhotoPicker className={styles.action} onPick={(file) => onReplace(photo, file)} subject={title}>
                 <Camera size={22} aria-hidden />Reemplazar
@@ -189,6 +200,14 @@ export function PhotoViewer({ photos, startId, title: fallbackTitle, subtitle, u
         </div>
       ) : null}
       {dialog}
+      {onRotate && photo ? (
+        <RotateSheet open={turning} url={url} width={photo.width} height={photo.height} title={title} load={wholeBlob}
+          onClose={() => setTurning(false)}
+          onSave={async (file, quarters) => {
+            await onRotate(photo, file, quarters)
+            setTurning(false)
+          }} />
+      ) : null}
       {onCrop ? <CropSheet open={cropping && Boolean(photo)} url={url} photo={photo ?? null} title={title} saving={saving} onClose={() => setCropping(false)} onSave={(c) => void saveCrop(c)} /> : null}
     </dialog>
   )

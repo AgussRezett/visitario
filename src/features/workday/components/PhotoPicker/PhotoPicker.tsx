@@ -55,7 +55,7 @@ export function PhotoPicker({ onPick, source = 'camera', facing = 'environment',
         disabled={disabled}
         onClick={() => {
           if (source === 'camera' && isPhone() && hasCamera()) {
-            askMotion() // iPhone: to save sideways photos lying down
+            void askMotion() // iPhone: to save sideways photos lying down
             setCamera(true)
           } else openPicker()
         }}

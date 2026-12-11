@@ -1,4 +1,4 @@
-import { toStored, type Crop } from '@/domain/crop'
+import { rotateCrop, toStored, type Crop } from '@/domain/crop'
 import { useMemo, useState } from 'react'
 import { argentinaTime } from '@/domain/dates'
 import { finishStatus, type Consent } from '@/domain/visit'
@@ -63,12 +63,26 @@ export function useVisitActions(visit: Visit) {
   const retryStore = () =>
     changes.patch(visit.workStatus === 'closed' ? { work_status: 'in_progress', consent: null, retry_after: null } : { consent: null, retry_after: null })
 
-  /** The new photo replaces the old one once it is safely on the server. */
-  const replacePhoto = async (oldId: string, file: File) => {
+  /**
+   * The new photo replaces the old one once it is safely on the server, in its place.
+   * `crop`: the part to keep showing (a turned photo keeps its crop, turned too).
+   */
+  const replacePhoto = async (oldId: string, file: File, crop: Crop | null = null) => {
     const old = visit.photos.find((p) => p.id === oldId)
     if (!old) return
-    const id = await addPhoto(old.kind, old.displayId, file, 0)
-    if (id && (await whenSent(id))) await changes.removePhoto(oldId)
+    const place = Math.max(0, visit.photos.filter((p) => p.kind === old.kind && p.displayId === old.displayId).indexOf(old))
+    const id = await addPhoto(old.kind, old.displayId, file, place)
+    if (!id) return
+    if (crop) await changes.cropPhoto(id, toStored(crop))
+    if (await whenSent(id)) await changes.removePhoto(oldId)
+  }
+
+  /** The photo turned (`quarters` clockwise): the turned file replaces it, crop and all. */
+  const rotatePhoto = async (oldId: string, file: File, quarters: number) => {
+    const old = visit.photos.find((p) => p.id === oldId)
+    if (!old) return
+    const q = quarters === 3 ? -1 : quarters === 2 ? 2 : 1
+    await replacePhoto(oldId, file, old.crop ? rotateCrop(old.crop, q) : null)
   }
 
   return {
@@ -83,6 +97,7 @@ export function useVisitActions(visit: Visit) {
     reopen,
     retry: retryStore,
     replacePhoto,
+    rotatePhoto,
     deletePhoto: (id: string) => changes.removePhoto(id),
     cropPhoto: (id: string, crop: Crop | null) => changes.cropPhoto(id, toStored(crop)),
     retryPhoto: (id: string) => retry(id),
