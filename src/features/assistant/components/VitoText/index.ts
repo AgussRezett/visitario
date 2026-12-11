@@ -1,0 +1,1 @@
+export { VitoText } from './VitoText'

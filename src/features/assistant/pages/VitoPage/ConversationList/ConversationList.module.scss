@@ -1,0 +1,80 @@
+@use '@/styles/abstracts' as *;
+
+.list {
+  @include flex(column, $gap: space(3));
+}
+
+.new {
+  width: 100%;
+}
+
+.items {
+  @include flex(column, $gap: space(1));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  @include flex(row, $align: center);
+  @include transition-colors;
+  border-radius: $radius-md;
+
+  @include hover {
+    background: $color-muted;
+  }
+}
+
+.on {
+  background: $color-lime-soft;
+
+  @include hover {
+    background: $color-lime-soft;
+  }
+}
+
+.open {
+  @include flex(column, $gap: space(0.5));
+  flex: 1;
+  min-width: 0;
+  min-height: $touch-target;
+  padding: space(2) space(3);
+  border: 0;
+  background: transparent;
+  color: $color-ink;
+  text-align: left;
+  cursor: pointer;
+}
+
+.title {
+  @include text(small);
+  @include truncate;
+  font-weight: $weight-semibold;
+}
+
+.when {
+  @include text(tiny);
+  color: $color-ink-subtle;
+}
+
+.remove {
+  @include center;
+  @include square($touch-target);
+  flex-shrink: 0;
+  border: 0;
+  border-radius: $radius-md;
+  background: transparent;
+  color: $color-ink-subtle;
+  cursor: pointer;
+
+  @include hover {
+    color: $color-refused;
+  }
+}
+
+.empty {
+  @include text(small);
+  margin: 0;
+  padding: space(2) space(3);
+  color: $color-ink-muted;
+}

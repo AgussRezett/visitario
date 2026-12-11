@@ -1,0 +1,44 @@
+@use '@/styles/abstracts' as *;
+
+.thread {
+  @include flex(column, $gap: space(5));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// The person's question: on the right, in the brand's green.
+.user {
+  @include flex(row, $justify: flex-end);
+}
+
+.bubble {
+  @include text(body);
+  max-width: min(85%, 560px);
+  margin: 0;
+  padding: space(3) space(4);
+  border-radius: $radius-lg $radius-lg $radius-sm $radius-lg;
+  background: $color-forest;
+  color: $color-on-forest;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// Vito's answer: on the left, with its face, as text on the page (not boxed).
+.vito {
+  @include flex(row, $gap: space(3), $align: flex-start);
+}
+
+.answer {
+  flex: 1;
+  min-width: 0;
+  padding-top: space(0.5);
+}
+
+.status {
+  @include text(small);
+  margin: 0;
+  padding-top: space(1.5);
+  color: $color-ink-muted;
+  font-style: italic;
+}
