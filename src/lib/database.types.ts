@@ -422,6 +422,7 @@ export type Database = {
       company: {
         Row: {
           ai_daily_per_person: number | null
+          assistant_daily_per_person: number | null
           created_at: string
           geocoding_scope: Database["public"]["Enums"]["geocoding_scope"]
           id: string
@@ -446,6 +447,7 @@ export type Database = {
         }
         Insert: {
           ai_daily_per_person?: number | null
+          assistant_daily_per_person?: number | null
           created_at?: string
           geocoding_scope?: Database["public"]["Enums"]["geocoding_scope"]
           id?: string
@@ -470,6 +472,7 @@ export type Database = {
         }
         Update: {
           ai_daily_per_person?: number | null
+          assistant_daily_per_person?: number | null
           created_at?: string
           geocoding_scope?: Database["public"]["Enums"]["geocoding_scope"]
           id?: string
@@ -1389,6 +1392,7 @@ export type Database = {
       subscription: {
         Row: {
           ai_monthly_limit: number | null
+          assistant_monthly_limit: number | null
           auto_debit: boolean
           company_id: string
           currency: string
@@ -1402,6 +1406,7 @@ export type Database = {
         }
         Insert: {
           ai_monthly_limit?: number | null
+          assistant_monthly_limit?: number | null
           auto_debit?: boolean
           company_id: string
           currency?: string
@@ -1415,6 +1420,7 @@ export type Database = {
         }
         Update: {
           ai_monthly_limit?: number | null
+          assistant_monthly_limit?: number | null
           auto_debit?: boolean
           company_id?: string
           currency?: string
@@ -2109,6 +2115,11 @@ export type Database = {
         Args: { p_company: string; p_person: string; p_platform_daily?: number | null }
         Returns: string | null
       }
+      assistant_quota: {
+        Args: { p_company: string }
+        Returns: { month_used: number; month_limit: number; my_today: number; my_daily_limit: number | null }[]
+      }
+      company_assistant_usage: { Args: { p_company: string }; Returns: Json }
       ai_quota: {
         Args: { p_company: string }
         Returns: { month_used: number; month_limit: number; my_today: number; my_daily_limit: number | null }[]
