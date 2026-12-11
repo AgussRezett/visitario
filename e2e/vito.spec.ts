@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { atFakeToday, installFakeSupabase, type FakeState } from './support/fake-supabase'
+import { pick } from './support/select'
 
 const supervisor = [{ id: 'm1', company_id: 'c1', roles: ['supervisor'], status: 'active', starts_on: '2026-10-01', company: { name: 'Panda', kind: 'distributor' } }]
 const state = (): FakeState => ({ workday: null, visits: [], uploads: [], memberships: supervisor })
@@ -127,4 +128,52 @@ test('a question with no answer is retried in place; the last one can be edited;
   await page.getByRole('button', { name: 'Borrar', exact: true }).click()
   await expect(page.getByText(/Soy Vito/)).toBeVisible()
   expect(s.vitoChats?.[0]?.deleted_at).toBeTruthy()
+})
+
+test('each one sees the questions left; used up, the box closes and says when they come back', async ({ page }) => {
+  const s: FakeState = { ...state(), vitoAnswers: ['Listo.'] }
+  await installFakeSupabase(page, s, 'supervisor')
+  await page.goto('/s/vito')
+  await expect(page.getByText('Te quedan 37 preguntas hoy')).toBeVisible()
+  s.vitoQuota = { month_used: 121, month_limit: 2000, my_today: 40, my_daily_limit: 40 }
+  await page.getByRole('button', { name: '¿Cómo viene el equipo hoy?' }).click()
+  await expect(page.getByText('Ya usaste tus preguntas de hoy: mañana se renuevan.')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Preguntale a Vito' })).toBeVisible()
+  await page.getByRole('textbox', { name: 'Preguntale a Vito' }).fill('¿Y mañana?')
+  await expect(page.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+})
+
+test('a wide table fits a phone: whole words, it scrolls sideways', async ({ page }, info) => {
+  const head = '| Activador | Locales | Visitados | En curso | Sin visitar | Aprobados | Último lugar | Última actividad |'
+  const row = '| Agustín Rezett | 9 | 4 | 1 | 5 | 4 | Av. Rivadavia 2370 | 14:06 |'
+  const s: FakeState = { ...state(), vitoAnswers: [`El equipo hoy:\n\n${head}\n|---|---|---|---|---|---|---|---|\n${row}\n${row}`] }
+  await installFakeSupabase(page, s, 'supervisor')
+  await page.goto('/s/vito')
+  await page.getByRole('button', { name: '¿Cómo viene el equipo hoy?' }).click()
+  const table = page.getByRole('region', { name: 'Tabla (se puede desplazar)' })
+  await expect(table).toBeVisible()
+  // Headers and names in one line each, never a letter per line.
+  for (const name of ['Activador', 'Última actividad']) {
+    expect((await table.getByRole('columnheader', { name }).boundingBox())?.height).toBeLessThan(48)
+  }
+  expect((await table.getByRole('cell', { name: '9', exact: true }).first().boundingBox())?.height).toBeLessThan(80)
+  if (info.project.name === 'mobile') expect(await table.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true)
+  await page.screenshot({ path: `test-results/vito-table-${info.project.name}.png` })
+})
+
+test('the admin sees Vito’s month, its estimated cost and who asked, and sets the questions per person', async ({ page }) => {
+  const admin = [{ ...supervisor[0], roles: ['admin'] }]
+  const s: FakeState = {
+    ...state(), memberships: admin,
+    company: { id: 'c1', name: 'Panda', kind: 'distributor', geocoding_scope: 'caba', show_whatsapp: true, photo_retention_months: 12, logo_version: null, shift_start: '09:00:00', shift_end: '14:00:00', ai_daily_per_person: 30, assistant_daily_per_person: 40 },
+  }
+  await installFakeSupabase(page, s, 'admin')
+  await page.goto('/s/company')
+  const vito = page.getByRole('region', { name: 'Vito', exact: true })
+  await expect(vito.getByText('de 2000 preguntas este mes')).toBeVisible()
+  await expect(vito.getByRole('progressbar', { name: 'Preguntas a Vito este mes' })).toHaveAttribute('aria-valuenow', '120')
+  await expect(vito.getByText(/Costo estimado del mes/)).toBeVisible()
+  await expect(vito.getByText('12 este mes · 3 hoy')).toBeVisible()
+  await pick(vito.getByLabel('Preguntas por persona, por día'), '20 preguntas')
+  await expect.poll(() => s.company?.assistant_daily_per_person).toBe(20)
 })

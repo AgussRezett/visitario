@@ -82,7 +82,7 @@ export function ChatThread({ messages, pending, failure, busy, onAsk }: ChatThre
       {pending ? (
         <>
           <li className={styles.user}><Question text={pending.question} editable={false} onSend={() => undefined} /></li>
-          <li className={styles.vito}>
+          <li className={styles.working}>
             <VitoMark size="sm" thinking />
             <p className={styles.status} role="status">
               <span key={pending.status} className={styles.statusText}>{pending.status}</span>

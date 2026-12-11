@@ -1,5 +1,5 @@
 // Vito, the assistant for supervisors and admins.
-//   POST { company, conversation?, message, replace? }  →  text/event-stream:
+//   POST { company, conversation?, message, replace?, device? }  →  text/event-stream:
 //     conversation {id, question}  ·  tool {name, label}  ·  answer {id, text}  ·  error {code}  ·  done
 // Everything it looks up runs with the caller's own session (RLS, guards): it sees and does only
 // what they could in the app. The conversation is written here (service role), so its words,
@@ -35,7 +35,7 @@ const HISTORY = 16
 
 // Why a message is not allowed, as the app tells it apart.
 const REFUSED: Record<string, [number, string]> = {
-  role: [403, 'forbidden'], plan: [402, 'plan'], person_day: [429, 'limit_person'], platform_day: [429, 'limit_platform'],
+  role: [403, 'forbidden'], plan: [402, 'plan'], month: [429, 'limit_month'], person_day: [429, 'limit_person'], platform_day: [429, 'limit_platform'],
 }
 
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
@@ -54,10 +54,12 @@ Deno.serve(async (req) => {
   const model = modelFromEnv(env)
   if (!model) return json({ error: 'not_configured' }, 503)
 
-  const body = (await req.json().catch(() => null)) as { company?: unknown; conversation?: unknown; message?: unknown; replace?: unknown } | null
+  const body = (await req.json().catch(() => null)) as { company?: unknown; conversation?: unknown; message?: unknown; replace?: unknown; device?: unknown } | null
   const company = String(body?.company ?? '')
   const conversation = body?.conversation ? String(body.conversation) : null
   const message = typeof body?.message === 'string' ? body.message.trim() : ''
+  // Where the answer will be read: on a phone, narrower tables.
+  const device = body?.device === 'phone' ? 'phone' : 'computer'
   // Retrying or editing: the person's question this replaces (it and everything after it go).
   const replace = Number.isSafeInteger(body?.replace) && Number(body?.replace) > 0 ? Number(body?.replace) : null
   if (!UUID.test(company) || (conversation && !UUID.test(conversation)) || (replace && !conversation) || !message || message.length > MAX_MESSAGE) {
@@ -107,7 +109,7 @@ Deno.serve(async (req) => {
   const today = argentinaToday()
   const system = systemPrompt({
     company: firm?.name ?? 'tu empresa', person: person.first_name ?? '', roles: (member?.roles ?? []) as string[],
-    today: today.date, weekday: today.weekday,
+    today: today.date, weekday: today.weekday, device,
   })
   const history: Message[] = [
     ...((past ?? []) as { role: 'user' | 'assistant'; content: string }[]).reverse().map((m) => ({ role: m.role, content: m.content })),

@@ -1,6 +1,7 @@
 import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { env } from '@/lib/env'
+import type { VitoQuota } from '@/domain/vito-quota'
 
 export interface Conversation {
   id: string
@@ -18,7 +19,20 @@ export const assistantKeys = {
   all: ['assistant'] as const,
   conversations: (companyId: string) => ['assistant', 'conversations', companyId] as const,
   messages: (conversationId: string) => ['assistant', 'messages', conversationId] as const,
+  quota: (companyId: string) => ['assistant', 'quota', companyId] as const,
 }
+
+/** Vito's questions left for me: the company's month and my day. */
+export const assistantQuotaQuery = (companyId: string) =>
+  queryOptions({
+    queryKey: assistantKeys.quota(companyId),
+    queryFn: async (): Promise<VitoQuota | null> => {
+      const { data, error } = await supabase.rpc('assistant_quota', { p_company: companyId })
+      if (error) throw error
+      const q = data?.[0]
+      return q ? { monthUsed: q.month_used, monthLimit: q.month_limit, myToday: q.my_today, myDailyLimit: q.my_daily_limit } : null
+    },
+  })
 
 /** The person's conversations with Vito in the company, latest first. */
 export const conversationsQuery = (companyId: string) =>
@@ -48,6 +62,7 @@ export const ASK_ERRORS: Record<string, string> = {
   plan: 'Vito no está incluido en el plan de tu empresa.',
   forbidden: 'Vito es para supervisores y administradores.',
   limit_person: 'Por hoy ya le hiciste a Vito todas las preguntas permitidas. Mañana sigue.',
+  limit_month: 'Tu empresa usó todas las preguntas a Vito de este mes. Se renuevan el 1.',
   limit_platform: 'Por hoy Vito ya no puede responder más: mañana vuelve.',
   not_configured: 'Vito todavía no está activado.',
   not_found: 'Esa conversación ya no está.',
@@ -93,7 +108,11 @@ export async function ask(p: { companyId: string; conversationId: string | null;
   const res = await fetch(`${env.supabaseUrl}/functions/v1/assistant`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}`, apikey: env.supabaseKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ company: p.companyId, conversation: p.conversationId, message: p.message, replace: p.replace ? Number(p.replace) : null }),
+    body: JSON.stringify({
+      company: p.companyId, conversation: p.conversationId, message: p.message, replace: p.replace ? Number(p.replace) : null,
+      // On a phone Vito answers with narrower tables.
+      device: typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches ? 'phone' : 'computer',
+    }),
   }).catch(() => null)
   if (!res) return onEvent({ type: 'error', code: 'offline' })
   if (!res.ok || !res.body) {

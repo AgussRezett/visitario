@@ -38,40 +38,81 @@ ol.list {
 }
 
 .pre {
+  max-width: 100%;
   margin: 0;
   padding: space(3);
+  overflow-x: auto;
   border-radius: $radius-md;
   background: $color-muted;
   white-space: pre-wrap;
 }
 
 .table-wrap {
+  max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border: 1px solid $color-line;
   border-radius: $radius-md;
+  // Shadows at the edges that can still scroll: a wide table says there is more.
+  background:
+    linear-gradient(to right, $color-ground 30%, transparent) left / space(8) 100% no-repeat local,
+    linear-gradient(to left, $color-ground 30%, transparent) right / space(8) 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 18%), transparent) left / space(3) 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 18%), transparent) right / space(3) 100% no-repeat scroll;
 }
 
+// Words stay whole: a narrow screen scrolls the table sideways instead of breaking them.
 .table {
   @include text(small);
-  width: 100%;
-  border-collapse: collapse;
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+  word-break: normal;
 
   th,
   td {
     padding: space(2) space(3);
     border-bottom: 1px solid $color-line;
     text-align: left;
+    vertical-align: top;
   }
 
   th {
     background: $color-muted;
     font-weight: $weight-bold;
+    white-space: nowrap;
+  }
+
+  td {
+    max-width: 16rem;
+  }
+
+  // The first column (who, which store) stays while the rest scrolls.
+  th:first-child,
+  td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    max-width: 10rem;
+    border-right: 1px solid $color-line;
+    font-weight: $weight-semibold;
+  }
+
+  td:first-child {
+    background: $color-ground;
   }
 
   tr:last-child td {
     border-bottom: 0;
   }
+}
+
+// Figures ("2 de 7", "14:06") never break across lines.
+.number {
+  white-space: nowrap;
 }
 
 .link {

@@ -17,9 +17,21 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   @include flex(row, $justify: flex-end);
 }
 
-// Vito's answer: on the left, with its face, as text on the page (not boxed).
+// Vito's answer: its face, then the text on the page (not boxed). On a phone the face goes
+// above so the answer (and its tables) get the whole width; wider, it sits at the side.
 .vito {
-  @include flex(row, $gap: space(3), $align: flex-start);
+  @include flex(column, $gap: space(2), $align: stretch);
+
+  @include up(sm) {
+    flex-direction: row;
+    gap: space(3);
+    align-items: flex-start;
+  }
+}
+
+// Working on it: the face and what it is doing, side by side at any width.
+.working {
+  @include flex(row, $gap: space(3), $align: center);
 }
 
 .answer {
