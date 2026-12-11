@@ -67,3 +67,18 @@ export function cropPixels(c: Crop | null, width: number, height: number) {
 
 /** Width over height of what is shown. */
 export const shownAspect = (c: Crop | null, width: number, height: number) => ((c ?? WHOLE).w * width) / ((c ?? WHOLE).h * height)
+
+/** Quarter turns clockwise: 1 is 90° to the right, -1 to the left, 2 upside down. */
+export type Quarter = -1 | 1 | 2
+
+/** The same part of the photo once the photo is turned (`q` quarter turns clockwise). */
+export function rotateCrop(c: Crop, q: Quarter): Crop {
+  if (q === 1) return { x: 1 - (c.y + c.h), y: c.x, w: c.h, h: c.w }
+  if (q === -1) return { x: c.y, y: 1 - (c.x + c.w), w: c.h, h: c.w }
+  return { x: 1 - (c.x + c.w), y: 1 - (c.y + c.h), w: c.w, h: c.h }
+}
+
+/** Turns added up, as the quarter to apply once (0: back as it was). */
+export function addQuarter(total: number, q: -1 | 1): number {
+  return (((total + q) % 4) + 4) % 4
+}

@@ -9,7 +9,8 @@ import { focusPoint, shotSize, type Turn } from './frame'
 import { activeLens, lensesFor, readCaps, type Lens } from './controls'
 import { CameraControls } from './CameraControls'
 import { useCameraControls } from './useCameraControls'
-import { useTurn } from './useMotion'
+import { askMotion, motionNeedsAsking, useTurn } from './useMotion'
+import { TurnTool } from './TurnTool'
 import { usePinch } from './usePinch'
 import styles from './CameraSheet.module.scss'
 
@@ -94,7 +95,11 @@ export function CameraSheet({ facing: initial, subject, onShot, onClose, onFallb
   const [track, setTrack] = useState<MediaStreamTrack | null>(null)
   const [lenses, setLenses] = useState<Lens[]>([])
   const [ring, setRing] = useState<{ x: number; y: number; at: number } | null>(null)
-  const turn = useTurn()
+  const motion = useTurn()
+  // The tilt can't be read (iPhone without permission, no sensor): sideways is said by hand.
+  const [manual, setManual] = useState<Turn | null>(null)
+  const [asked, setAsked] = useState(false)
+  const turn = manual ?? motion.turn
   const controls = useCameraControls(track, device?.zoom ?? null)
   const canFocus = controls.caps.tapFocus
   const pinch = usePinch(controls.zoom, controls.setZoom)
@@ -185,7 +190,17 @@ export function CameraSheet({ facing: initial, subject, onShot, onClose, onFallb
       <div className={styles.view}>
         <video ref={video} className={styles.video} data-mirror={facing === 'user' || undefined} playsInline muted autoPlay
           onPointerDown={pinch.down} onPointerMove={pinch.move} onPointerUp={focusAt} onPointerCancel={pinch.up} />
-        {state === 'live' ? <CameraControls controls={controls} lenses={lenses} active={lensOn} onLens={chooseLens} /> : null}
+        {state === 'live' ? (
+          <CameraControls controls={controls} lenses={lenses} active={lensOn} onLens={chooseLens}
+            extra={motion.silent || manual !== null ? (
+              <TurnTool
+                canAsk={motionNeedsAsking() && !asked}
+                turn={manual}
+                onAsk={() => void askMotion().then(() => setAsked(true))}
+                onTurn={setManual}
+              />
+            ) : null} />
+        ) : null}
         {state === 'live' && !canFocus ? (
           // This browser does not let the page focus: the phone's own camera does.
           <button type="button" className={styles.native} onClick={onFallback}>

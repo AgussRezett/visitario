@@ -227,6 +227,10 @@ function VisitBody(props: {
         onRetry={(p) => actions.retryPhoto(p.id)}
         latest={(id) => v.photos.find((p) => p.id === id)}
         onCrop={isLocked(v) ? undefined : (p, crop) => actions.cropPhoto(p.id, crop)}
+        onRotate={isLocked(v) ? undefined : async (p, file, quarters) => {
+          onView(null)
+          await actions.rotatePhoto(p.id, file, quarters)
+        }}
         onDelete={isLocked(v) ? undefined : async (p) => {
           onView(null)
           await actions.deletePhoto(p.id)
