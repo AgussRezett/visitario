@@ -52,7 +52,7 @@ describe('the model layer', () => {
 
   it('the model is configuration: Cloudflare by default, another provider by its variables', async () => {
     const vars: Record<string, string> = { CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_AI_TOKEN: 't' }
-    expect(modelFromEnv((n) => vars[n])?.name).toBe('@cf/openai/gpt-oss-120b')
+    expect(modelFromEnv((n) => vars[n])?.name).toBe('@cf/zai-org/glm-4.7-flash')
     expect(modelFromEnv((n) => ({ ...vars, ASSISTANT_MODEL: '@cf/openai/gpt-oss-20b' })[n])?.name).toBe('@cf/openai/gpt-oss-20b')
     expect(modelFromEnv((n) => ({ ASSISTANT_PROVIDER: 'gateway', ASSISTANT_BASE_URL: 'https://gw/v1', ASSISTANT_API_KEY: 'k', ASSISTANT_MODEL: 'anthropic/claude-sonnet-5-5' } as Record<string, string>)[n])?.name).toBe('anthropic/claude-sonnet-5-5')
     expect(modelFromEnv(() => undefined)).toBeNull()
