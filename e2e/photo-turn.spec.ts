@@ -22,7 +22,11 @@ test('when the phone’s tilt can’t be read, a tap says the photo is sideways,
   await expect(camera.getByRole('button', { name: 'Sacar la foto' })).toBeEnabled()
   // No tilt arrives (the test browser has none): after a moment the camera offers to read it,
   // and if it still doesn't come, to say it by hand.
-  await camera.getByRole('button', { name: 'Detectar foto horizontal' }).click()
+  // (Only where the browser asks for the tilt: newer Chromium does, like Safari.)
+  const detect = camera.getByRole('button', { name: 'Detectar foto horizontal' })
+  const sidewaysOrAsk = camera.getByRole('button', { name: /^(Foto horizontal|Detectar foto horizontal)/ })
+  await expect(sidewaysOrAsk).toBeVisible()
+  if (await detect.isVisible()) await detect.click()
   const sideways = camera.getByRole('button', { name: /^Foto horizontal/ })
   await expect(sideways).toHaveAttribute('aria-pressed', 'false')
   await sideways.click()
