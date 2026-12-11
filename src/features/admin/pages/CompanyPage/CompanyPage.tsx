@@ -38,9 +38,13 @@ export function CompanyPage() {
   const [exporting, setExporting] = useState<'stores' | 'visits' | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
   useEffect(() => setName(company.data?.name ?? ''), [company.data?.name])
+  // Only when the saved hours change: saving another setting refetches the company, and that
+  // must not wipe hours being typed.
+  const savedStart = company.data?.shiftStart
+  const savedEnd = company.data?.shiftEnd
   useEffect(() => {
-    if (company.data) setHours({ start: company.data.shiftStart, end: company.data.shiftEnd })
-  }, [company.data])
+    if (savedStart && savedEnd) setHours({ start: savedStart, end: savedEnd })
+  }, [savedStart, savedEnd])
   if (!ctx) return null
 
   const c = company.data
