@@ -4,6 +4,7 @@ import { VitoPage } from '@/features/assistant/pages/VitoPage'
 const UUID = /^[0-9a-f-]{36}$/
 
 export const Route = createFileRoute('/_app/s/vito')({
+  staticData: { fill: true },
   // c: the conversation open. q: a question brought from another screen, to send or change.
   validateSearch: (search: Record<string, unknown>): { c?: string; q?: string } => ({
     c: typeof search.c === 'string' && UUID.test(search.c) ? search.c : undefined,

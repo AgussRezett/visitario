@@ -55,6 +55,8 @@ declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
     /** Hide the phone header and bottom navigation (the page brings its own bars). */
     immersive?: boolean
+    /** The page fills the content area and scrolls inside itself (a chat): no room left below. */
+    fill?: boolean
   }
 }
 
