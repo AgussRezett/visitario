@@ -17,7 +17,7 @@ import styles from './VitoPage.module.scss'
 const SUGGESTIONS = ['¿Cómo viene el equipo hoy?', '¿Quién tiene visitas para corregir?', '¿Cómo terminó el equipo ayer?', 'Buscá el local de Cabildo 2280']
 
 /** Talking with Vito: the conversations at the side (in a sheet on the phone), the chat, the question. */
-export function VitoPage({ conversation }: { conversation: string | null }) {
+export function VitoPage({ conversation, question }: { conversation: string | null; question: string | null }) {
   const ctx = useWorkContext()
   const companyId = ctx?.companyId ?? ''
   const navigate = useNavigate()
@@ -100,7 +100,7 @@ export function VitoPage({ conversation }: { conversation: string | null }) {
         </div>
 
         <footer className={styles.foot}>
-          <Composer busy={Boolean(pending) || !companyId} onSend={(q) => void send(q)} />
+          <Composer key={question ?? ''} initial={question} busy={Boolean(pending) || !companyId} onSend={(q) => void send(q)} />
           <p className={styles.note}>Vito puede equivocarse: revisá los datos importantes en su pantalla.</p>
         </footer>
       </section>

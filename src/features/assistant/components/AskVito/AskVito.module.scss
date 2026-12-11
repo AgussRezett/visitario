@@ -1,0 +1,19 @@
+@use '@/styles/abstracts' as *;
+
+// A quiet pill with Vito's face: an offer, not the screen's main action.
+.ask {
+  @include flex(row, $gap: space(2), $align: center);
+  @include text(label);
+  align-self: flex-start;
+  min-height: space(11);
+  padding: space(1) space(4) space(1) space(1.5);
+  border: 1px solid $color-line;
+  border-radius: $radius-full;
+  color: $color-ink;
+  font-weight: $weight-bold;
+  text-decoration: none;
+
+  @include hover {
+    background: $color-lime-soft;
+  }
+}

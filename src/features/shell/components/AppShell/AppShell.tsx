@@ -23,6 +23,7 @@ import { OperationLive } from '@/features/operation/OperationLive'
 import { DayTracking } from '@/features/tracking/components/DayTracking'
 import { SyncStatus } from '@/features/sync/components/SyncStatus'
 import { useNavBadges } from '@/features/shell/useNavBadges'
+import { VitoFab } from '@/features/assistant/components/VitoFab'
 import { MainOverlayContext } from './main-overlay-context'
 import styles from './AppShell.module.scss'
 
@@ -112,6 +113,7 @@ export function AppShell({ me, active, children }: Props) {
       </main>
       {/* Same grid cell as <main>, on top: floating actions without fixed positioning */}
       <div ref={setOverlay} className={clsx(styles.overlay, immersive && styles.phoneHidden)} />
+      <div className={styles.corner}><VitoFab role={active?.role ?? null} /></div>
 
       {mobileItems.length > 1 ? (
         <nav aria-label="Secciones" className={clsx(styles.bottomNav, immersive && styles.phoneHidden)} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>

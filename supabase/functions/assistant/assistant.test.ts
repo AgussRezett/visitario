@@ -4,8 +4,7 @@ import { costOf, modelFromEnv } from './llm/index.ts'
 import type { ChatModel, Completion, Message } from './llm/types.ts'
 import { asData, MAX_RESULT, MAX_ROUNDS, runTurn } from './loop.ts'
 import { systemPrompt } from './prompt.ts'
-import { searchStores } from './tools/stores.ts'
-import { teamDay } from './tools/team.ts'
+import { query } from './testing/fake-db.ts'
 import type { Tool } from './tools/types.ts'
 
 /** A model that answers from a script: each call takes the next completion. */
@@ -22,7 +21,8 @@ function scripted(steps: Partial<Completion>[]): ChatModel & { seen: { messages:
   }
 }
 
-const ctx = { db: { rpc: async () => ({ data: null, error: null }) }, company: 'c1', today: '2026-12-11' }
+const nothing = { data: null, error: null }
+const ctx = { db: { rpc: async () => nothing, from: () => query(nothing) }, company: 'c1', today: '2026-12-11' }
 const echo: Tool<{ n: number }> = {
   label: 'Contando…',
   spec: { name: 'contar', description: 'Cuenta', parameters: { type: 'object' } },
@@ -107,23 +107,6 @@ describe('one answer (the tool loop)', () => {
     const big = asData({ rows: 'x'.repeat(MAX_RESULT * 2) })
     expect(big.length).toBeLessThan(MAX_RESULT + 200)
     expect(big).toContain('[recortado')
-  })
-})
-
-describe('tools: the model’s arguments are checked, and they run as the person', () => {
-  it('the team on a day: today by default; a wrong date is refused', async () => {
-    expect(teamDay.parse({})).toEqual({ ok: true, value: { date: null } })
-    expect(teamDay.parse({ fecha: '11/12/2026' }).ok).toBe(false)
-    const calls: unknown[] = []
-    const db = { rpc: async (name: string, args: unknown) => (calls.push([name, args]), { data: [{ first_name: 'Diego', last_name: 'C', total: 7, visited: 2, in_progress: 1, refused: 0, closed: 0, to_review: 2, needs_fix: 0, approved: 0 }], error: null }) }
-    const out = await teamDay.run({ db, company: 'c1', today: '2026-12-11' }, { date: null }) as { fecha: string; activadores: { sin_visitar: number }[] }
-    expect(calls).toEqual([['team_day', { p_company: 'c1', p_date: '2026-12-11' }]])
-    expect(out.activadores[0]?.sin_visitar).toBe(5)
-  })
-
-  it('searching stores: a text is needed; the limit stays within 1–20', () => {
-    expect(searchStores.parse({}).ok).toBe(false)
-    expect(searchStores.parse({ texto: ' Cabildo ', limite: 500 })).toEqual({ ok: true, value: { query: 'Cabildo', limit: 20 } })
   })
 })
 

@@ -5,8 +5,23 @@ import type { ToolSpec } from '../llm/types.ts'
  * so it sees and does only what they could in the app), their company (from the session,
  * never from the model), and today's date in Argentina.
  */
+type Result = { data: unknown; error: { message: string } | null }
+
+/** The few query steps the tools use (the Supabase client, as the person). */
+export interface Query extends PromiseLike<Result> {
+  select(columns: string): Query
+  eq(column: string, value: unknown): Query
+  in(column: string, values: unknown[]): Query
+  is(column: string, value: null): Query
+  gte(column: string, value: unknown): Query
+  lte(column: string, value: unknown): Query
+  order(column: string, options?: { ascending?: boolean }): Query
+  limit(n: number): Query
+}
+
 export interface Db {
-  rpc(name: string, args: Record<string, unknown>): PromiseLike<{ data: unknown; error: { message: string } | null }>
+  rpc(name: string, args: Record<string, unknown>): PromiseLike<Result>
+  from(table: string): Query
 }
 
 export interface ToolContext {
@@ -22,7 +37,7 @@ export interface Tool<T = unknown> {
   /** What the app shows while it runs ("Mirando el equipo…"). */
   label: string
   /** The model's arguments checked: types, ranges. Never trusted as they come. */
-  parse(args: unknown): Parsed<T>
+  parse(args: unknown, ctx: ToolContext): Parsed<T>
   run(ctx: ToolContext, args: T): Promise<unknown>
 }
 
