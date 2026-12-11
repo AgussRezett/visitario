@@ -55,6 +55,7 @@ export function AppShell({ me, active, children }: Props) {
   // The tab names the section as this role sees it ("Mapa de puntos", "Mis clientes").
   useBaseTitle(titleFor(useRouterState({ select: (r) => r.location.pathname }), active?.role ?? null), 'shell')
   const immersive = useMatches({ select: (matches) => matches.some((m) => m.staticData.immersive) })
+  const fill = useMatches({ select: (matches) => matches.some((m) => m.staticData.fill) })
 
   return (
     <div className={styles.shell}>
@@ -108,7 +109,7 @@ export function AppShell({ me, active, children }: Props) {
         <DayTracking companyId={active.companyId} personId={me.person.id} personal={Boolean(me.memberships.find((m) => m.companyId === active.companyId)?.personal)} />
       ) : null}
 
-      <main className={clsx(styles.main, immersive && styles.mainImmersive)} data-scroll>
+      <main className={clsx(styles.main, immersive && styles.mainImmersive, fill && styles.mainFill)} data-scroll>
         <MainOverlayContext.Provider value={overlay}>{children}</MainOverlayContext.Provider>
       </main>
       {/* Same grid cell as <main>, on top: floating actions without fixed positioning */}

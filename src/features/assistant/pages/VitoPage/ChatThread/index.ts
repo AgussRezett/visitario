@@ -1,1 +1,1 @@
-export { ChatThread } from './ChatThread'
+export { ChatThread, type Failure, type Pending } from './ChatThread'

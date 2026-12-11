@@ -1,14 +1,18 @@
 @use '@/styles/abstracts' as *;
 
-// Phone: only the chat (the conversations open in a sheet). Computer: the conversations at
-// the side, the chat beside them.
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// The chat fills the content area: header on top, the conversation scrolling in the middle,
+// the question at the bottom. Nothing floats over anything. Computer: the list at the side.
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  min-height: 100%;
+  flex: 1;
+  height: 100%;
+  min-height: 0;
 
   @include up(lg) {
-    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-columns: 280px minmax(0, 1fr);
   }
 }
 
@@ -17,7 +21,9 @@
 
   @include up(lg) {
     display: block;
-    padding: space(6) space(4);
+    min-height: 0;
+    overflow-y: auto;
+    padding: space(5) space(3);
     border-right: 1px solid $color-line;
   }
 }
@@ -25,16 +31,19 @@
 .chat {
   @include flex(column);
   min-width: 0;
-  min-height: 100%;
+  min-height: 0;
 }
 
+// ---- A slim header: Vito, the conversation's name, and only the actions that do something
 .head {
   @include flex(row, $gap: space(3), $align: center);
-  padding: space(4) space(5);
+  flex-shrink: 0;
+  min-height: space(14);
+  padding: space(1.5) space(2) space(1.5) space(4);
   border-bottom: 1px solid $color-line;
 
   @include up(lg) {
-    padding: space(5) space(8);
+    padding: space(2) space(6) space(2) space(8);
   }
 }
 
@@ -45,78 +54,144 @@
 }
 
 .title {
-  @include heading(title);
+  @include text(body);
   margin: 0;
+  font-weight: $weight-extrabold;
+  line-height: 1.2;
 }
 
-.tagline {
+.subtitle {
   @include text(small);
+  @include truncate;
   margin: 0;
   color: $color-ink-muted;
 }
 
 .head-actions {
-  @include flex(row, $gap: space(1));
+  @include flex(row, $align: center);
+  flex-shrink: 0;
 }
 
-// On the computer the list is always beside: no button for it.
+.icon,
+.history {
+  @include center;
+  @include square($touch-target);
+  @include transition-colors;
+  border: 0;
+  border-radius: $radius-md;
+  background: transparent;
+  color: $color-ink-muted;
+  cursor: pointer;
+
+  @include hover {
+    background: $color-muted;
+    color: $color-ink;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-forest;
+    outline-offset: -2px;
+
+    @include dark {
+      outline-color: $color-lime;
+    }
+  }
+}
+
+// On the computer the list (with its "Nueva conversación") is always beside: no buttons for it.
 .history {
   @include up(lg) {
     display: none;
   }
 }
 
+// ---- The conversation: the only part that scrolls
 .body {
-  @include flex(column, $gap: space(4));
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.content {
+  @include flex(column);
   width: 100%;
-  max-width: 820px;
+  min-height: 100%;
+  max-width: 760px;
   margin: 0 auto;
-  padding: space(5) space(4);
+  padding: space(5) space(4) space(3);
 
   @include up(lg) {
-    padding: space(6) space(8);
+    padding: space(8) space(8) space(4);
   }
 }
 
 // ---- Before the first question: Vito says hello, with questions to start
 .hello {
-  @include flex(column, $gap: space(3), $align: center);
+  @include flex(column, $gap: space(2), $align: center);
   margin: auto 0;
-  padding: space(6) 0;
+  padding: space(2) 0;
   text-align: center;
+  animation: rise 360ms $ease-out both;
 }
 
 .hello-title {
   @include heading(title);
-  margin: space(2) 0 0;
+  margin: space(3) 0 0;
 }
 
 .hello-text {
-  @include text(body);
-  max-width: 440px;
+  @include text(small);
+  max-width: 380px;
   margin: 0;
   color: $color-ink-muted;
+
+  @include up(lg) {
+    @include text(body);
+  }
 }
 
 .suggestions {
-  @include flex(row, $gap: space(2), $justify: center);
-  flex-wrap: wrap;
-  margin: space(3) 0 0;
+  display: grid;
+  gap: space(2);
+  width: 100%;
+  max-width: 520px;
+  margin: space(4) 0 0;
   padding: 0;
   list-style: none;
+
+  @include up(sm) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  li {
+    animation: rise 360ms $ease-out both;
+
+    @for $i from 1 through 4 {
+      &:nth-child(#{$i}) {
+        animation-delay: #{60ms + $i * 50ms};
+      }
+    }
+  }
 }
 
 .suggestion {
   @include text(small);
   @include transition-colors;
+  width: 100%;
   min-height: $touch-target;
-  padding: space(2) space(4);
+  padding: space(2.5) space(4);
   border: 1px solid $color-line;
-  border-radius: $radius-full;
+  border-radius: $radius-md;
   background: $color-card;
   font-weight: $weight-semibold;
   color: $color-ink;
+  text-align: left;
   cursor: pointer;
 
   @include hover {
@@ -127,28 +202,46 @@
   @include dark {
     @include hover {
       border-color: $color-lime;
+      background: $color-muted;
     }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
   }
 }
 
-// ---- The question, always in reach at the bottom
+// ---- The question, always at the bottom, never over the conversation
 .foot {
-  position: sticky;
-  bottom: 0;
+  flex-shrink: 0;
   width: 100%;
-  max-width: 820px;
+  max-width: 760px;
   margin: 0 auto;
-  padding: space(3) space(4) space(4);
-  background: linear-gradient(to bottom, transparent, $color-ground space(4));
+  padding: space(2) space(3) space(3);
 
   @include up(lg) {
-    padding: space(3) space(8) space(6);
+    padding: space(2) space(8) space(5);
   }
 }
 
 .note {
   @include text(tiny);
-  margin: space(2) 0 0;
+  margin: space(1.5) 0 0;
   color: $color-ink-subtle;
   text-align: center;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hello,
+  .suggestions li {
+    animation: none;
+  }
 }

@@ -34,7 +34,7 @@ export function Composer({ initial, busy, onSend }: ComposerProps) {
           value={text}
           maxLength={MAX}
           rows={1}
-          placeholder="Preguntale a Vito sobre tu equipo, tus locales o tus jornadas…"
+          placeholder="Preguntale a Vito…"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

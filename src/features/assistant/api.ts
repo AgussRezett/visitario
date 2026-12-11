@@ -37,7 +37,7 @@ export const messagesQuery = (conversationId: string) =>
     queryKey: assistantKeys.messages(conversationId),
     queryFn: async (): Promise<ChatMessage[]> => {
       const { data, error } = await supabase.from('assistant_message').select('id, role, content')
-        .eq('conversation_id', conversationId).order('id', { ascending: true })
+        .eq('conversation_id', conversationId).is('replaced_at', null).order('id', { ascending: true })
       if (error) throw error
       return (data ?? []).map((m) => ({ id: String(m.id), role: m.role === 'user' ? 'user' : 'assistant', content: m.content }))
     },
@@ -57,7 +57,7 @@ export const ASK_ERRORS: Record<string, string> = {
 }
 
 export type AskEvent =
-  | { type: 'conversation'; id: string }
+  | { type: 'conversation'; id: string; question: string | null }
   | { type: 'tool'; label: string }
   | { type: 'answer'; text: string }
   | { type: 'error'; code: string }
@@ -72,7 +72,7 @@ export function readEvents(chunk: string): { events: AskEvent[]; rest: string } 
     const raw = part.match(/^data: (.*)$/m)?.[1]
     if (!name || raw === undefined) continue
     const data = JSON.parse(raw) as Record<string, unknown>
-    if (name === 'conversation') events.push({ type: 'conversation', id: String(data.id) })
+    if (name === 'conversation') events.push({ type: 'conversation', id: String(data.id), question: data.question == null ? null : String(data.question) })
     else if (name === 'tool') events.push({ type: 'tool', label: String(data.label ?? '') })
     else if (name === 'answer') events.push({ type: 'answer', text: String(data.text ?? '') })
     else if (name === 'error') events.push({ type: 'error', code: String(data.code ?? 'ai_failed') })
@@ -80,14 +80,20 @@ export function readEvents(chunk: string): { events: AskEvent[]; rest: string } 
   return { events, rest }
 }
 
-/** Asks Vito; each event (the conversation, a tool at work, the answer) as it comes. */
-export async function ask(p: { companyId: string; conversationId: string | null; message: string }, onEvent: (e: AskEvent) => void) {
+/** The errors worth trying again (the others, like the day's limit, would fail the same). */
+export const RETRYABLE = new Set(['ai_failed', 'ai_busy', 'offline'])
+
+/**
+ * Asks Vito; each event (the conversation, a tool at work, the answer) as it comes. `replace`:
+ * the question this one takes the place of (retrying or editing it; what came after it goes).
+ */
+export async function ask(p: { companyId: string; conversationId: string | null; message: string; replace?: string | null }, onEvent: (e: AskEvent) => void) {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return onEvent({ type: 'error', code: 'offline' })
   const { data } = await supabase.auth.getSession()
   const res = await fetch(`${env.supabaseUrl}/functions/v1/assistant`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${data.session?.access_token ?? ''}`, apikey: env.supabaseKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ company: p.companyId, conversation: p.conversationId, message: p.message }),
+    body: JSON.stringify({ company: p.companyId, conversation: p.conversationId, message: p.message, replace: p.replace ? Number(p.replace) : null }),
   }).catch(() => null)
   if (!res) return onEvent({ type: 'error', code: 'offline' })
   if (!res.ok || !res.body) {

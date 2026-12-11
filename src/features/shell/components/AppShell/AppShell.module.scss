@@ -241,3 +241,14 @@
     margin: space(6) space(8);
   }
 }
+
+// A page that scrolls inside itself (the chat with Vito): it takes the whole area.
+.main-fill {
+  padding-bottom: 0;
+  overflow: hidden;
+
+  @include up(lg) {
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+}

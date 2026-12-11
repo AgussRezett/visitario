@@ -1,15 +1,13 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
-import { History, Plus } from 'lucide-react'
-import { Banner } from '@/ui/Banner'
-import { Button } from '@/ui/Button'
+import { History, SquarePen, Trash2 } from 'lucide-react'
 import { Sheet } from '@/ui/Sheet'
 import { useConfirm } from '@/ui/ConfirmDialog'
 import { useWorkContext } from '@/features/workday/context'
-import { ASK_ERRORS, ask, assistantKeys, conversationsQuery, messagesQuery, useConversationActions } from '@/features/assistant/api'
+import { ask, assistantKeys, conversationsQuery, messagesQuery, useConversationActions } from '@/features/assistant/api'
 import { VitoMark } from '@/features/assistant/components/VitoMark'
-import { ChatThread } from './ChatThread'
+import { ChatThread, type Failure, type Pending } from './ChatThread'
 import { Composer } from './Composer'
 import { ConversationList } from './ConversationList'
 import styles from './VitoPage.module.scss'
@@ -26,29 +24,37 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
   const messages = useQuery({ ...messagesQuery(conversation ?? ''), enabled: Boolean(conversation) })
   const actions = useConversationActions(companyId)
   const { confirm, dialog } = useConfirm()
-  const [pending, setPending] = useState<{ question: string; status: string } | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState<Pending | null>(null)
+  // The last question that got no answer: why, and whether it was saved (to retry it in place).
+  const [failure, setFailure] = useState<Failure | null>(null)
   const [listOpen, setListOpen] = useState(false)
 
   const open = (id: string | null) => {
     setListOpen(false)
-    setError(null)
+    setFailure(null)
     void navigate({ to: '/s/vito', search: id ? { c: id } : {} })
   }
 
-  const send = async (question: string) => {
-    setError(null)
-    setPending({ question, status: 'Pensando…' })
+  /** Asks, or asks again in place of an earlier question (`replace`: retrying or editing it). */
+  const send = async (text: string, replace: string | null = null) => {
+    setFailure(null)
+    setPending({ question: text, status: 'Pensando…', replace })
     let chat = conversation
-    await ask({ companyId, conversationId: conversation, message: question }, (e) => {
-      if (e.type === 'conversation' && e.id !== chat) {
-        chat = e.id
-        void navigate({ to: '/s/vito', search: { c: e.id }, replace: true })
+    let saved: string | null = null
+    let failed: string | null = null
+    await ask({ companyId, conversationId: conversation, message: text, replace }, (e) => {
+      if (e.type === 'conversation') {
+        saved = e.question
+        if (e.id !== chat) {
+          chat = e.id
+          void navigate({ to: '/s/vito', search: { c: e.id }, replace: true })
+        }
       } else if (e.type === 'tool') setPending((p) => (p ? { ...p, status: e.label } : p))
-      else if (e.type === 'error') setError(ASK_ERRORS[e.code] ?? ASK_ERRORS.ai_failed ?? '')
-    }).catch(() => setError(ASK_ERRORS.ai_failed ?? ''))
+      else if (e.type === 'error') failed = e.code
+    }).catch(() => { failed = 'ai_failed' })
     if (chat) await client.invalidateQueries({ queryKey: assistantKeys.messages(chat) })
     await actions.refresh()
+    if (failed) setFailure({ code: failed, question: text, saved })
     setPending(null)
   }
 
@@ -59,53 +65,65 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
     if (id === conversation) open(null)
   }
 
+  const conversations = list.data ?? []
+  const current = conversations.find((c) => c.id === conversation)
   const shown = conversation ? messages.data ?? [] : []
-  const empty = !shown.length && !pending
-  const conversations = (
-    <ConversationList conversations={list.data ?? []} current={conversation} onOpen={open} onRemove={(id) => void remove(id)} />
+  const fresh = !conversation && !pending && !failure
+  const busy = Boolean(pending) || !companyId
+  const conversationList = (
+    <ConversationList conversations={conversations} current={conversation} onOpen={open} onRemove={(id) => void remove(id)} />
   )
 
   return (
     <div className={styles.page}>
-      <aside className={styles.side}>{conversations}</aside>
+      <aside className={styles.side}>{conversationList}</aside>
       <section className={styles.chat} aria-label="Chat con Vito">
         <header className={styles.head}>
-          <VitoMark />
+          <VitoMark size="sm" />
           <div className={styles.who}>
             <h1 className={styles.title}>Vito</h1>
-            <p className={styles.tagline}>Tu asistente de {ctx?.companyName || 'Visitario'}</p>
+            <p className={styles.subtitle}>{current?.title ?? `Asistente de ${ctx?.companyName || 'Visitario'}`}</p>
           </div>
           <div className={styles.headActions}>
-            <Button variant="ghost" size="md" className={styles.history} aria-label="Conversaciones" onClick={() => setListOpen(true)}><History size={20} aria-hidden /></Button>
-            <Button variant="ghost" size="md" aria-label="Nueva conversación" onClick={() => open(null)} disabled={!conversation && !pending}><Plus size={20} aria-hidden /></Button>
+            {conversations.length ? (
+              <button type="button" className={styles.history} aria-label="Conversaciones" onClick={() => setListOpen(true)}><History size={20} aria-hidden /></button>
+            ) : null}
+            {conversation ? (
+              <button type="button" className={styles.icon} aria-label="Borrar esta conversación" disabled={busy} onClick={() => void remove(conversation)}><Trash2 size={19} aria-hidden /></button>
+            ) : null}
+            {!fresh ? (
+              <button type="button" className={styles.history} aria-label="Nueva conversación" disabled={busy} onClick={() => open(null)}><SquarePen size={19} aria-hidden /></button>
+            ) : null}
           </div>
         </header>
 
         <div className={styles.body}>
-          {empty ? (
-            <div className={styles.hello}>
-              <VitoMark size="lg" />
-              <p className={styles.helloTitle}>Hola{ctx?.firstName ? `, ${ctx.firstName}` : ''}. Soy Vito.</p>
-              <p className={styles.helloText}>Conozco el día a día de {ctx?.companyName || 'tu empresa'} en Visitario. Preguntame por tu equipo, tus jornadas o tus locales.</p>
-              <ul className={styles.suggestions} aria-label="Para empezar">
-                {SUGGESTIONS.map((s) => (
-                  <li key={s}><button type="button" className={styles.suggestion} onClick={() => void send(s)}>{s}</button></li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <ChatThread messages={shown} pending={pending} />
-          )}
-          {error ? <Banner tone="error">{error}</Banner> : null}
+          <div className={styles.content}>
+            {fresh ? (
+              <div className={styles.hello}>
+                <VitoMark size="lg" />
+                <p className={styles.helloTitle}>Hola{ctx?.firstName ? `, ${ctx.firstName}` : ''}. Soy Vito.</p>
+                <p className={styles.helloText}>Conozco el día a día de {ctx?.companyName || 'tu empresa'} en Visitario. Preguntame por tu equipo, tus jornadas o tus locales.</p>
+                <ul className={styles.suggestions} aria-label="Para empezar">
+                  {SUGGESTIONS.map((s) => (
+                    <li key={s}><button type="button" className={styles.suggestion} disabled={busy} onClick={() => void send(s)}>{s}</button></li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <ChatThread messages={shown} pending={pending} failure={failure} busy={busy}
+                onAsk={(text, replace) => void send(text, replace)} />
+            )}
+          </div>
         </div>
 
         <footer className={styles.foot}>
-          <Composer key={question ?? ''} initial={question} busy={Boolean(pending) || !companyId} onSend={(q) => void send(q)} />
-          <p className={styles.note}>Vito puede equivocarse: revisá los datos importantes en su pantalla.</p>
+          <Composer key={question ?? ''} initial={question} busy={busy} onSend={(q) => void send(q)} />
+          <p className={styles.note}>Vito puede equivocarse: revisá los datos importantes.</p>
         </footer>
       </section>
 
-      <Sheet open={listOpen} onClose={() => setListOpen(false)} title="Conversaciones">{conversations}</Sheet>
+      <Sheet open={listOpen} onClose={() => setListOpen(false)} title="Conversaciones">{conversationList}</Sheet>
       {dialog}
     </div>
   )

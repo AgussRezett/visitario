@@ -16,9 +16,11 @@ interface ConversationListProps {
 export function ConversationList({ conversations, current, onOpen, onRemove }: ConversationListProps) {
   return (
     <nav className={styles.list} aria-label="Conversaciones con Vito">
-      <Button variant="secondary" size="md" className={styles.new} onClick={() => onOpen(null)}>
-        <Plus size={18} aria-hidden />Nueva conversación
-      </Button>
+      {current ? (
+        <Button variant="secondary" size="md" className={styles.new} onClick={() => onOpen(null)}>
+          <Plus size={18} aria-hidden />Nueva conversación
+        </Button>
+      ) : null}
       {conversations.length ? (
         <ul className={styles.items}>
           {conversations.map((c) => (
@@ -34,7 +36,7 @@ export function ConversationList({ conversations, current, onOpen, onRemove }: C
           ))}
         </ul>
       ) : (
-        <p className={styles.empty}>Todavía no hablaste con Vito.</p>
+        <p className={styles.empty}>Tus conversaciones con Vito van a aparecer acá.</p>
       )}
     </nav>
   )

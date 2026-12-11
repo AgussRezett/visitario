@@ -89,6 +89,9 @@ export default function PlanMap({ candidates, stops, line, zone, drawing, onDraw
       m.on('click', (e) => {
         if (latest.current.drawing) latest.current.onDrawPoint([e.lngLat.lng, e.lngLat.lat])
       })
+      // Still, and taking taps: for tests (and anyone) that must not tap a map still moving.
+      m.on('movestart', () => { delete el.dataset.still })
+      m.on('idle', () => { el.dataset.still = '' })
       setReady(true)
     })
     map.current = m

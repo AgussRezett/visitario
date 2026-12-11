@@ -11,12 +11,21 @@ interface Ctx {
 
 /**
  * Vito, scripted: the conversations and messages tables, and the assistant function answering
- * as a stream (a tool at work, then the answer from `state.vitoAnswers`, in order).
+ * as a stream (a tool at work, then the answer from `state.vitoAnswers`, in order). An answer
+ * 'ERROR' fails like the provider would (the question stays saved, with no answer); `replace`
+ * takes out the question it replaces and what came after it.
  */
 export async function handleAssistant({ path, state, route, json, body }: Ctx): Promise<true | undefined> {
   const chats = (state.vitoChats ??= [])
   const messages = (state.vitoMessages ??= [])
   if (path.endsWith('/assistant_conversation')) {
+    if (route.request().method() === 'PATCH') {
+      const id = new URL(route.request().url()).searchParams.get('id')?.replace('eq.', '')
+      const chat = chats.find((c) => c.id === id)
+      if (chat) Object.assign(chat, body())
+      await json(chat ? [chat] : [])
+      return true
+    }
     await json(chats.filter((c) => !c.deleted_at).sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at))))
     return true
   }
@@ -30,13 +39,19 @@ export async function handleAssistant({ path, state, route, json, body }: Ctx): 
   ;(state.vitoAsked ??= []).push(b)
   const id = (b.conversation as string | null) ?? `00000000-0000-4000-8000-00000000000${chats.length + 1}`
   if (!b.conversation) chats.push({ id, title: String(b.message).slice(0, 60), updated_at: new Date().toISOString() })
+  if (b.replace) {
+    for (let i = messages.length - 1; i >= 0; i--) if (messages[i]?.conversation_id === id && Number(messages[i]?.id) >= Number(b.replace)) messages.splice(i, 1)
+  }
   const answer = state.vitoAnswers?.shift() ?? 'Listo.'
-  messages.push({ id: messages.length + 1, conversation_id: id, role: 'user', content: b.message })
-  messages.push({ id: messages.length + 1, conversation_id: id, role: 'assistant', content: answer })
+  const next = () => Math.max(0, ...messages.map((m) => Number(m.id))) + 1
+  const question = next()
+  messages.push({ id: question, conversation_id: id, role: 'user', content: b.message })
+  const failed = answer === 'ERROR'
+  if (!failed) messages.push({ id: next(), conversation_id: id, role: 'assistant', content: answer })
   const events = [
-    ['conversation', { id }],
+    ['conversation', { id, question }],
     ['tool', { name: 'equipo_del_dia', label: 'Mirando cómo viene el equipo…' }],
-    ['answer', { id: messages.length, text: answer }],
+    failed ? ['error', { code: 'ai_failed' }] : ['answer', { id: question + 1, text: answer }],
     ['done', {}],
   ]
   await route.fulfill({

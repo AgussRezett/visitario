@@ -110,6 +110,7 @@ export type Database = {
           model: string | null
           output_tokens: number | null
           role: string
+          replaced_at: string | null
           tools: Json
         }
         Insert: {
@@ -123,6 +124,7 @@ export type Database = {
           model?: string | null
           output_tokens?: number | null
           role: string
+          replaced_at?: string | null
           tools?: Json
         }
         Update: {
@@ -136,6 +138,7 @@ export type Database = {
           model?: string | null
           output_tokens?: number | null
           role?: string
+          replaced_at?: string | null
           tools?: Json
         }
         Relationships: []
