@@ -225,13 +225,6 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-.note {
-  @include text(tiny);
-  margin: space(1.5) 0 0;
-  color: $color-ink-subtle;
-  text-align: center;
-}
-
 @keyframes rise {
   from {
     opacity: 0;

@@ -1,0 +1,49 @@
+@use '@/styles/abstracts' as *;
+
+.usage {
+  @include flex(row, $gap: space(1) space(3), $align: center, $justify: center);
+  flex-wrap: wrap;
+  margin-top: space(1.5);
+}
+
+.left,
+.note {
+  @include text(tiny);
+  margin: 0;
+}
+
+.left {
+  @include flex(row, $gap: space(1.5), $align: center);
+  font-weight: $weight-semibold;
+  color: $color-ink-muted;
+}
+
+// Few left: the line takes the attention color (with the bar), not just a color change.
+.low {
+  color: $color-ink;
+
+  .meter span {
+    background: $color-fix;
+  }
+}
+
+.meter {
+  display: inline-block;
+  width: space(8);
+  height: space(1);
+  overflow: hidden;
+  border-radius: $radius-full;
+  background: $color-muted;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: $color-lime;
+    transition: width 300ms ease;
+  }
+}
+
+.note {
+  color: $color-ink-subtle;
+}
