@@ -1,27 +1,20 @@
 @use '@/styles/abstracts' as *;
 
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
 .thread {
   @include flex(column, $gap: space(5));
   margin: 0;
   padding: 0;
   list-style: none;
+
+  > li {
+    animation: rise 280ms $ease-out both;
+  }
 }
 
-// The person's question: on the right, in the brand's green.
 .user {
   @include flex(row, $justify: flex-end);
-}
-
-.bubble {
-  @include text(body);
-  max-width: min(85%, 560px);
-  margin: 0;
-  padding: space(3) space(4);
-  border-radius: $radius-lg $radius-lg $radius-sm $radius-lg;
-  background: $color-forest;
-  color: $color-on-forest;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 // Vito's answer: on the left, with its face, as text on the page (not boxed).
@@ -32,13 +25,142 @@
 .answer {
   flex: 1;
   min-width: 0;
-  padding-top: space(0.5);
+  padding-top: space(1);
 }
 
+// ---- Working on it: the face breathes, the step fades in, three dots wave
 .status {
+  @include flex(row, $gap: space(2), $align: center);
   @include text(small);
+  min-height: space(8);
   margin: 0;
-  padding-top: space(1.5);
   color: $color-ink-muted;
-  font-style: italic;
+}
+
+.status-text {
+  background: linear-gradient(90deg, $color-ink-muted 0%, $color-ink-muted 40%, $color-ink 50%, $color-ink-muted 60%, $color-ink-muted 100%);
+  background-size: 250% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: fade-in 300ms ease both, shimmer 1.8s linear infinite;
+}
+
+.dots {
+  @include flex(row, $gap: 3px, $align: center);
+
+  i {
+    @include square(5px);
+    border-radius: 50%;
+    background: $color-forest;
+    animation: wave 1.1s ease-in-out infinite;
+
+    @include dark {
+      background: $color-lime;
+    }
+
+    &:nth-child(2) {
+      animation-delay: 0.15s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 0.3s;
+    }
+  }
+}
+
+// ---- No answer: why, and trying again
+.failed {
+  @include flex(row, $gap: space(3), $align: center, $justify: space-between);
+  flex-wrap: wrap;
+  margin-left: auto;
+  max-width: min(100%, 560px);
+  padding: space(2) space(2) space(2) space(4);
+  border: 1px solid color-mix(in srgb, $color-refused 35%, transparent);
+  border-radius: $radius-md;
+  background: color-mix(in srgb, $color-refused 8%, transparent);
+}
+
+.failed-text {
+  @include text(small);
+  flex: 1;
+  min-width: 160px;
+  margin: 0;
+  color: $color-ink;
+}
+
+.retry {
+  @include flex(row, $gap: space(1.5), $align: center);
+  @include text(label);
+  @include transition-colors;
+  min-height: $touch-target;
+  padding: 0 space(4);
+  border: 0;
+  border-radius: $radius-md;
+  background: $color-forest;
+  font-weight: $weight-bold;
+  color: $color-on-forest;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-lime;
+    outline-offset: 2px;
+  }
+}
+
+.end {
+  height: 1px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: 0 0;
+  }
+}
+
+@keyframes wave {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thread > li,
+  .status-text,
+  .dots i {
+    animation: none;
+  }
+
+  .status-text {
+    color: $color-ink-muted;
+  }
 }
