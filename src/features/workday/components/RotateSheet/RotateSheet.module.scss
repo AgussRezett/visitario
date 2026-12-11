@@ -1,0 +1,46 @@
+@use '@/styles/abstracts' as *;
+
+.body {
+  @include flex(column, $gap: space(4), $align: center);
+}
+
+// The photo in the shape it will have once turned; it turns inside, gliding.
+.frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: $radius-md;
+  background: $color-muted;
+  transition: aspect-ratio 220ms $ease-standard;
+}
+
+.image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  // Turned, it is wider than the frame on purpose: the reset's limit would squash it.
+  max-width: none;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  transition: transform 220ms $ease-standard, width 220ms $ease-standard, height 220ms $ease-standard;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.turns {
+  @include flex(row, $gap: space(3));
+
+  > * {
+    flex: 1;
+  }
+}
+
+.hint {
+  @include text(small);
+  margin: 0;
+  color: $color-ink-muted;
+  text-align: center;
+}

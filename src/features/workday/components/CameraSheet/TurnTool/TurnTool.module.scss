@@ -1,0 +1,44 @@
+@use '@/styles/abstracts' as *;
+
+// The phone drawn lies the way the photo will be saved.
+.phone {
+  transition: transform 200ms $ease-standard;
+
+  &[data-turn='90'] {
+    transform: rotate(90deg);
+  }
+
+  &[data-turn='-90'] {
+    transform: rotate(-90deg);
+  }
+}
+
+// Asking to read the tilt: the phone rocks a little, to say what it is about.
+.ask {
+  outline: 2px solid $color-lime;
+  outline-offset: -2px;
+}
+
+.wobble {
+  animation: wobble 1.6s $ease-standard infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes wobble {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+
+  20% {
+    transform: rotate(90deg);
+  }
+
+  40% {
+    transform: rotate(90deg);
+  }
+}
