@@ -36,7 +36,7 @@ async function runCall(call: ToolCall, tools: Map<string, Tool>, ctx: ToolContex
   } catch {
     return { content: asData({ error: 'Los argumentos no son JSON válido.' }), ok: false }
   }
-  const parsed = tool.parse(args)
+  const parsed = tool.parse(args, ctx)
   if (!parsed.ok) return { content: asData({ error: parsed.error }), ok: false }
   try {
     return { content: asData(await tool.run(ctx, parsed.value)), ok: true }
