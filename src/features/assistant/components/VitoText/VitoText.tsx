@@ -1,13 +1,25 @@
 import { Fragment } from 'react'
+import { useRouter } from '@tanstack/react-router'
 import { parseMarkdown, type Inline } from '@/domain/markdown'
 import styles from './VitoText.module.scss'
 
 function Line({ parts }: { parts: Inline[] }) {
+  const router = useRouter()
   return (
     <>
       {parts.map((p, i) => {
         if (p.kind === 'strong') return <strong key={i}>{p.text}</strong>
         if (p.kind === 'em') return <em key={i}>{p.text}</em>
+        // Only paths inside Visitario get here (see markdown.ts); they open in the app.
+        if (p.kind === 'link') {
+          return (
+            <a key={i} href={p.href} className={styles.link} onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+              e.preventDefault()
+              router.history.push(p.href)
+            }}>{p.text}</a>
+          )
+        }
         if (p.kind === 'code') return <code key={i} className={styles.code}>{p.text}</code>
         return <Fragment key={i}>{p.text}</Fragment>
       })}

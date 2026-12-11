@@ -14,6 +14,7 @@ import { Skeleton } from '@/ui/Skeleton'
 import { StatusChip } from '@/ui/StatusChip'
 import { Table } from '@/ui/Table'
 import { useCatalogs } from '@/features/workday/api/queries'
+import { AskVito } from '@/features/assistant/components/AskVito'
 import { useWorkContext } from '@/features/workday/context'
 import { companyQuery } from '@/features/admin/api/company'
 import { storeQuery, storeVisitsQuery, type StoreHistoryVisit } from '@/features/stores/api/stores'
@@ -132,6 +133,7 @@ export function StorePage({ storeId, from }: { storeId: string; from?: string })
             <span className={styles.kpi}><b>{stats.refused}</b>no autorizadas</span>
             <span className={styles.kpi}><b>{stats.averageMinutes === null ? '—' : `${stats.averageMinutes} min`}</b>tiempo promedio</span>
           </div>
+          <AskVito question={`¿Cómo le viene yendo al local ${s.name ?? s.address}${s.customerNumber ? ` (cliente ${s.customerNumber})` : ''}?`} />
           <h2 className={styles.heading}>Historial de visitas</h2>
           {visits.isPending ? <Skeleton height={160} /> : !list.length ? (
             <p className={styles.help}>Todavía no tiene visitas.</p>

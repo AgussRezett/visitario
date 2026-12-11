@@ -1,7 +1,10 @@
 // Vito answers in light Markdown. This reads it into blocks the app draws as React elements:
 // never as HTML, so nothing in an answer (or in the data it quotes) can inject markup.
 
-export type Inline = { kind: 'text' | 'strong' | 'em' | 'code'; text: string }
+export type Inline = { kind: 'text' | 'strong' | 'em' | 'code'; text: string } | { kind: 'link'; text: string; href: string }
+
+/** Only paths inside Visitario open as links ("/s/today/…"); any other address stays plain text. */
+export const INTERNAL = /^\/(?![/\\])[A-Za-z0-9\-._~/?=&%]*$/
 
 export type Block =
   | { kind: 'p'; inline: Inline[] }
@@ -10,9 +13,9 @@ export type Block =
   | { kind: 'table'; head: Inline[][]; rows: Inline[][][] }
   | { kind: 'code'; text: string }
 
-const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g
+const INLINE = /(\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g
 
-/** `**bold**`, `*italic*` / `_italic_`, `` `code` `` within a line; the rest is plain text. */
+/** `[link](/path)`, `**bold**`, `*italic*` / `_italic_`, `` `code` `` within a line; the rest is plain text. */
 export function inline(line: string): Inline[] {
   const out: Inline[] = []
   let last = 0
@@ -20,7 +23,10 @@ export function inline(line: string): Inline[] {
     const at = m.index ?? 0
     if (at > last) out.push({ kind: 'text', text: line.slice(last, at) })
     const token = m[0]
-    if (token.startsWith('**')) out.push({ kind: 'strong', text: token.slice(2, -2) })
+    if (token.startsWith('[')) {
+      const [, text = '', href = ''] = token.match(/^\[(.+)\]\((.+)\)$/) ?? []
+      out.push(INTERNAL.test(href) ? { kind: 'link', text, href } : { kind: 'text', text })
+    } else if (token.startsWith('**')) out.push({ kind: 'strong', text: token.slice(2, -2) })
     else if (token.startsWith('`')) out.push({ kind: 'code', text: token.slice(1, -1) })
     else out.push({ kind: 'em', text: token.slice(1, -1) })
     last = at + token.length

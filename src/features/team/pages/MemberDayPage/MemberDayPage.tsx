@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { CalendarPlus, ChevronLeft, ChevronRight, Map as MapIcon, Users } from 'lucide-react'
-import { addDays, formatLongDate, todayInArgentina } from '@/domain/dates'
+import { addDays, formatDayMonth, formatLongDate, todayInArgentina } from '@/domain/dates'
 import { agoText, lastActivityText } from '@/domain/team'
 import { follow, whereabouts, type StopTimes } from '@/domain/tracking'
 import { workdayProgress } from '@/domain/visit'
@@ -14,6 +14,7 @@ import { Button } from '@/ui/Button'
 import { Refreshing } from '@/ui/Refreshing'
 import { Skeleton } from '@/ui/Skeleton'
 import { useWorkContext } from '@/features/workday/context'
+import { AskVito } from '@/features/assistant/components/AskVito'
 import type { Workday } from '@/features/workday/api/queries'
 import { memberWorkdayQuery, teamDayQuery } from '@/features/team/api/queries'
 import { useOperationDay } from '@/features/operation/useOperationDay'
@@ -68,6 +69,7 @@ export function MemberDayPage({ personId, date: requested }: { personId: string;
           <Button variant="secondary" size="sm" onClick={() => goTo(addDays(date, -1))} aria-label="Día anterior"><ChevronLeft size={18} aria-hidden />Anterior</Button>
           {date !== today ? <Button variant="secondary" size="sm" onClick={() => goTo(today)}>Hoy</Button> : null}
           <Button variant="secondary" size="sm" onClick={() => goTo(addDays(date, 1))} aria-label="Día siguiente">Siguiente<ChevronRight size={18} aria-hidden /></Button>
+          {member ? <AskVito question={`¿Cómo viene la jornada de ${member.firstName} ${member.lastName} del ${formatDayMonth(date)}?`} /> : null}
         </div>
       </header>
 
