@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { RotateCw } from 'lucide-react'
 import { ASK_ERRORS, RETRYABLE, type ChatMessage } from '@/features/assistant/api'
 import { VitoMark } from '@/features/assistant/components/VitoMark'
-import { VitoText } from '@/features/assistant/components/VitoText'
+import { Answer } from './Answer'
 import { Question } from './Question'
 import styles from './ChatThread.module.scss'
 
@@ -66,10 +66,7 @@ export function ChatThread({ messages, pending, failure, busy, onAsk }: ChatThre
             <Question text={m.content} editable={!busy && m.id === lastQuestion?.id} onSend={(text) => onAsk(text, m.id)} />
           </li>
         ) : (
-          <li key={m.id} className={styles.vito}>
-            <VitoMark size="sm" />
-            <div className={styles.answer}><VitoText text={m.content} /></div>
-          </li>
+          <li key={m.id} className={styles.vito}><Answer message={m} /></li>
         )
       ))}
       {unanswered ? failed(unanswered.content, unanswered.id) : null}
@@ -83,10 +80,9 @@ export function ChatThread({ messages, pending, failure, busy, onAsk }: ChatThre
         <>
           <li className={styles.user}><Question text={pending.question} editable={false} onSend={() => undefined} /></li>
           <li className={styles.working}>
-            <VitoMark size="sm" thinking />
+            <VitoMark size="sm" mood="thinking" />
             <p className={styles.status} role="status">
               <span key={pending.status} className={styles.statusText}>{pending.status}</span>
-              <span className={styles.dots} aria-hidden><i /><i /><i /></span>
             </p>
           </li>
         </>

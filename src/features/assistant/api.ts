@@ -13,6 +13,8 @@ export interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
+  /** What Vito looked up for this answer (said in plain words under it). */
+  tools?: { name: string; ok: boolean }[] | null
 }
 
 export const assistantKeys = {
@@ -50,10 +52,13 @@ export const messagesQuery = (conversationId: string) =>
   queryOptions({
     queryKey: assistantKeys.messages(conversationId),
     queryFn: async (): Promise<ChatMessage[]> => {
-      const { data, error } = await supabase.from('assistant_message').select('id, role, content')
+      const { data, error } = await supabase.from('assistant_message').select('id, role, content, tools')
         .eq('conversation_id', conversationId).is('replaced_at', null).order('id', { ascending: true })
       if (error) throw error
-      return (data ?? []).map((m) => ({ id: String(m.id), role: m.role === 'user' ? 'user' : 'assistant', content: m.content }))
+      return (data ?? []).map((m) => ({
+        id: String(m.id), role: m.role === 'user' ? 'user' : 'assistant', content: m.content,
+        tools: Array.isArray(m.tools) ? (m.tools as { name: string; ok: boolean }[]) : null,
+      }))
     },
   })
 
@@ -61,8 +66,8 @@ export const messagesQuery = (conversationId: string) =>
 export const ASK_ERRORS: Record<string, string> = {
   plan: 'Vito no está incluido en el plan de tu empresa.',
   forbidden: 'Vito es para supervisores y administradores.',
-  limit_person: 'Por hoy ya le hiciste a Vito todas las preguntas permitidas. Mañana sigue.',
-  limit_month: 'Tu empresa usó todas las preguntas a Vito de este mes. Se renuevan el 1.',
+  limit_person: 'Llegaste al uso de hoy con Vito. Mañana a las 00:00 se renueva.',
+  limit_month: 'Tu empresa llegó al uso de Vito de este mes. Se renueva el 1.',
   limit_platform: 'Por hoy Vito ya no puede responder más: mañana vuelve.',
   not_configured: 'Vito todavía no está activado.',
   not_found: 'Esa conversación ya no está.',
