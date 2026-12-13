@@ -87,7 +87,9 @@ export interface FakeState {
   vitoChats?: Row[]
   vitoMessages?: Row[]
   vitoAsked?: Row[]
-  vitoAnswers?: string[]
+  vitoAnswers?: (string | { text: string; tools: { name: string; ok: boolean; link?: string }[] })[]
+  /** Ratings sent for Vito's answers. */
+  vitoRatings?: { message: number; value: number | null }[]
   /** Vito's questions left (assistant_quota); default: 3 of 40 used today. */
   vitoQuota?: Row
   /** The visits' history (visit_event). */

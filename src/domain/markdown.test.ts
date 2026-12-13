@@ -37,4 +37,9 @@ describe('parseMarkdown', () => {
   it('markup is text: a tag stays a tag, never HTML', () => {
     expect(parseMarkdown('<img src=x onerror=alert(1)>')).toEqual([{ kind: 'p', inline: [{ kind: 'text', text: '<img src=x onerror=alert(1)>' }] }])
   })
+  it('a chart block is drawn when valid and left out when not, never shown as code', () => {
+    const ok = 'Mirá:\n\n```chart\n{"tipo":"barras","etiquetas":["A"],"series":[{"valores":[1]}]}\n```'
+    expect(parseMarkdown(ok).map((b) => b.kind)).toEqual(['p', 'chart'])
+    expect(parseMarkdown('```chart\n{roto\n```').length).toBe(0)
+  })
 })

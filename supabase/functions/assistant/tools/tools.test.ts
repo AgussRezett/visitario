@@ -114,6 +114,7 @@ describe('tools: the model’s arguments are checked, and they run as the person
     expect(out.activadores[0]).toMatchObject({ activaciones: 2, rechazos: 1, dias_trabajados: 2, exhibiciones_con_foto: 4 })
     expect(out.activadores[1]).toMatchObject({ activaciones: 1, pendientes: 1, aprobadas: 1, dias_trabajados: 1 })
     expect(out.totales).toMatchObject({ activaciones: 3, visitas: 5 })
+    expect((out as unknown as { por_dia: unknown }).por_dia).toEqual([{ fecha: '2026-12-02', activaciones: 2 }, { fecha: '2026-12-03', activaciones: 1 }])
   })
 
   it('the directory in numbers: active stores by channel (chains), with shares, archived apart', async () => {
