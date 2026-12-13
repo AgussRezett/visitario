@@ -116,6 +116,7 @@ export const toReview: Tool<{ kind: 'por_revisar' | 'para_corregir' }> = {
     const visits = (data ?? []) as VisitRow[]
     return {
       tipo: kind,
+      enlace: links.reviewList(),
       cantidad_mostrada: visits.length,
       visitas: visits.map((v) => ({ ...visitOut(v), fecha: v.work_date, activador: name(v.merchandiser), enlace: links.review(v.id) })),
     }

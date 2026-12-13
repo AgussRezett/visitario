@@ -1,0 +1,231 @@
+@use '@/styles/abstracts' as *;
+
+// Series colors: Visitario's green first, then blue and orange. Checked for color blindness
+// and contrast on both themes (dataviz validator, 13/12/2026). Status colors stay out.
+.chart {
+  --s1: #0f8a5a;
+  --s2: #257de0;
+  --s3: #d9581a;
+  @include flex(column, $gap: space(3));
+  margin: 0;
+  padding: space(3) space(4) space(4);
+  border: 1px solid $color-line;
+  border-radius: $radius-md;
+
+  @include dark {
+    --s1: #7fae2a;
+    --s2: #338ced;
+    --s3: #e76624;
+  }
+}
+
+.s1 {
+  --s: var(--s1);
+}
+
+.s2 {
+  --s: var(--s2);
+}
+
+.s3 {
+  --s: var(--s3);
+}
+
+.head {
+  @include flex(row, $gap: space(2), $align: center, $justify: space-between);
+}
+
+.title {
+  @include text(small);
+  font-weight: $weight-bold;
+  color: $color-ink;
+}
+
+.toggle {
+  @include text(tiny);
+  @include transition-colors;
+  flex-shrink: 0;
+  min-height: space(8);
+  padding: 0 space(2);
+  border: 0;
+  border-radius: $radius-sm;
+  background: transparent;
+  font-weight: $weight-semibold;
+  color: $color-ink-muted;
+  cursor: pointer;
+
+  @include hover {
+    background: $color-muted;
+    color: $color-ink;
+  }
+}
+
+.legend {
+  @include flex(row, $gap: space(1) space(4), $align: center);
+  @include text(tiny);
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: $color-ink-muted;
+
+  li {
+    @include flex(row, $gap: space(1.5), $align: center);
+  }
+}
+
+.swatch {
+  display: inline-block;
+  width: space(2.5);
+  height: space(2.5);
+  border-radius: 3px;
+  background: var(--s);
+}
+
+// ---- Bars: label, the bar from zero, its value right after
+.bars {
+  @include flex(column, $gap: space(2.5));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(5rem, 32%) 1fr;
+  gap: space(3);
+  align-items: center;
+}
+
+.label {
+  @include text(small);
+  @include truncate;
+  color: $color-ink;
+}
+
+.tracks {
+  @include flex(column, $gap: 2px);
+}
+
+.track {
+  @include flex(row, $gap: space(2), $align: center);
+  min-height: space(3.5);
+}
+
+.bar {
+  height: space(3.5);
+  min-width: 2px;
+  max-width: calc(100% - 4.5rem);
+  border-radius: 0 4px 4px 0;
+  background: var(--s);
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.value {
+  @include text(tiny);
+  font-weight: $weight-semibold;
+  color: $color-ink;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+// ---- Lines
+.line-wrap {
+  position: relative;
+}
+
+.lines {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.grid {
+  stroke: $color-line;
+  stroke-width: 1;
+}
+
+.axis {
+  font-size: 11px;
+  fill: $color-ink-subtle;
+  font-variant-numeric: tabular-nums;
+}
+
+.path {
+  fill: none;
+  stroke: var(--s);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.dot {
+  fill: var(--s);
+  stroke: $color-ground;
+  stroke-width: 2;
+}
+
+.cross {
+  stroke: $color-ink-subtle;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.tip {
+  @include flex(column, $gap: space(0.5));
+  @include text(tiny);
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  padding: space(1.5) space(2.5);
+  border: 1px solid $color-line;
+  border-radius: $radius-sm;
+  background: $color-card;
+  box-shadow: $shadow-sheet;
+  color: $color-ink;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+
+  span {
+    @include flex(row, $gap: space(1.5), $align: center);
+  }
+}
+
+// ---- The numbers as a table
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  @include text(small);
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: space(1.5) space(2);
+    border-bottom: 1px solid $color-line;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  td {
+    text-align: right;
+  }
+
+  thead th {
+    color: $color-ink-muted;
+    font-weight: $weight-semibold;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
+  }
+}

@@ -1,7 +1,8 @@
-import { queryOptions, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { env } from '@/lib/env'
 import type { VitoQuota } from '@/domain/vito-quota'
+import type { ScreenContext } from '@/domain/vito-context'
 
 export interface Conversation {
   id: string
@@ -13,8 +14,10 @@ export interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
   content: string
-  /** What Vito looked up for this answer (said in plain words under it). */
-  tools?: { name: string; ok: boolean }[] | null
+  /** What Vito looked up for this answer (said in plain words under it, and its screens as buttons). */
+  tools?: { name: string; ok: boolean; link?: string }[] | null
+  /** The person's rating of an answer: 1 useful, -1 not, null not rated. */
+  feedback?: number | null
 }
 
 export const assistantKeys = {
@@ -52,12 +55,13 @@ export const messagesQuery = (conversationId: string) =>
   queryOptions({
     queryKey: assistantKeys.messages(conversationId),
     queryFn: async (): Promise<ChatMessage[]> => {
-      const { data, error } = await supabase.from('assistant_message').select('id, role, content, tools')
+      const { data, error } = await supabase.from('assistant_message').select('id, role, content, tools, feedback')
         .eq('conversation_id', conversationId).is('replaced_at', null).order('id', { ascending: true })
       if (error) throw error
       return (data ?? []).map((m) => ({
         id: String(m.id), role: m.role === 'user' ? 'user' : 'assistant', content: m.content,
-        tools: Array.isArray(m.tools) ? (m.tools as { name: string; ok: boolean }[]) : null,
+        tools: Array.isArray(m.tools) ? (m.tools as { name: string; ok: boolean; link?: string }[]) : null,
+        feedback: m.feedback ?? null,
       }))
     },
   })
@@ -107,7 +111,7 @@ export const RETRYABLE = new Set(['ai_failed', 'ai_busy', 'offline'])
  * Asks Vito; each event (the conversation, a tool at work, the answer) as it comes. `replace`:
  * the question this one takes the place of (retrying or editing it; what came after it goes).
  */
-export async function ask(p: { companyId: string; conversationId: string | null; message: string; replace?: string | null }, onEvent: (e: AskEvent) => void) {
+export async function ask(p: { companyId: string; conversationId: string | null; message: string; replace?: string | null; context?: ScreenContext | null }, onEvent: (e: AskEvent) => void) {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return onEvent({ type: 'error', code: 'offline' })
   const { data } = await supabase.auth.getSession()
   const res = await fetch(`${env.supabaseUrl}/functions/v1/assistant`, {
@@ -117,6 +121,8 @@ export async function ask(p: { companyId: string; conversationId: string | null;
       company: p.companyId, conversation: p.conversationId, message: p.message, replace: p.replace ? Number(p.replace) : null,
       // On a phone Vito answers with narrower tables.
       device: typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches ? 'phone' : 'computer',
+      // The screen it is asked from (the side panel); the server checks it again.
+      context: p.context ?? null,
     }),
   }).catch(() => null)
   if (!res) return onEvent({ type: 'error', code: 'offline' })
@@ -148,4 +154,24 @@ export function useConversationActions(companyId: string) {
     },
     refresh,
   }
+}
+
+/** Rates one of Vito's answers (or takes the rating back), right away on screen. */
+export function useRateAnswer(conversationId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, value }: { id: string; value: 1 | -1 | null }) => {
+      const { error } = await supabase.rpc('rate_assistant_answer', { p_message: Number(id), p_value: value })
+      if (error) throw error
+    },
+    onMutate: ({ id, value }) => {
+      const key = assistantKeys.messages(conversationId)
+      const before = client.getQueryData<ChatMessage[]>(key)
+      client.setQueryData<ChatMessage[]>(key, (list) => list?.map((m) => (m.id === id ? { ...m, feedback: value } : m)))
+      return { before }
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.before) client.setQueryData(assistantKeys.messages(conversationId), ctx.before)
+    },
+  })
 }

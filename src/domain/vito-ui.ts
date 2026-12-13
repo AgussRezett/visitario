@@ -46,3 +46,30 @@ export function groupByWhen<T extends { day: string }>(items: T[], today: string
   }
   return (['Hoy', 'Ayer', 'Esta semana', 'Antes'] as When[]).filter((w) => groups.has(w)).map((when) => ({ when, items: groups.get(when) ?? [] }))
 }
+
+// The screen a lookup is about, as a button under the answer ("Ir a Revisión").
+const ACTION: Record<string, string> = {
+  equipo_del_dia: 'Ver el equipo en Hoy',
+  jornada_de_activador: 'Abrir la jornada',
+  visitas_para_revisar: 'Ir a Revisión',
+  historial_local: 'Abrir el local',
+  locales_sin_visitar: 'Asignarlos en Asignar',
+  resumen_directorio: 'Abrir el directorio',
+  resultados_por_activador: 'Ver Reportes',
+  pedidos_de_activacion: 'Agendar en Asignar',
+  novedades: 'Ver Novedades',
+}
+
+const INTERNAL = /^\/(?![/\\])[A-Za-z0-9\-._~/?=&%]*$/
+
+/** Up to three ways to go on from an answer: one per screen, in the order Vito looked. */
+export function answerActions(tools: { name: string; ok: boolean; link?: string }[] | null | undefined): { label: string; to: string }[] {
+  const out: { label: string; to: string }[] = []
+  for (const t of tools ?? []) {
+    const label = ACTION[t.name]
+    if (!t.ok || !label || !t.link || !INTERNAL.test(t.link)) continue
+    if (out.some((a) => a.to === t.link || a.label === label)) continue
+    out.push({ label, to: t.link })
+  }
+  return out.slice(0, 3)
+}

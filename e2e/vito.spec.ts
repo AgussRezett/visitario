@@ -69,7 +69,8 @@ test('what Vito quotes is text, never markup', async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { __hacked?: number }).__hacked)).toBeUndefined()
 })
 
-test('Vito is one tap away; its links open screens of Visitario, never other sites', async ({ page }, info) => {
+test('on a phone Vito is one tap away in its page; its links open screens of Visitario, never other sites', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'On a computer the button opens the side panel (vito-panel.spec)')
   const s: FakeState = {
     ...state(),
     people: [{ id: 'p2', first_name: 'Lucía', last_name: 'Gómez' }],
@@ -93,6 +94,7 @@ test('Vito is one tap away; its links open screens of Visitario, never other sit
 })
 
 test('from an activador’s day, the question comes written: the supervisor sends or changes it', async ({ page }, info) => {
+  test.skip(info.project.name !== 'mobile', 'On a computer it opens in the side panel (vito-panel.spec)')
   const s: FakeState = { ...state(), people: [{ id: 'p2', first_name: 'Lucía', last_name: 'Gómez' }], vitoAnswers: ['Va bien.'] }
   await installFakeSupabase(page, s, 'supervisor')
   await page.goto('/s/today/p2')

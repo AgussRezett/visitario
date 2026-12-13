@@ -1683,6 +1683,18 @@ await expectError('A company cannot lose its last admin', () => as('carla', `upd
   check('The admin sees who asked Vito, how much (never what)', usage.people.some((p) => p.month >= 1) && !JSON.stringify(usage).includes('¿Cómo viene'))
   await expectError('…a supervisor does not', () => as('martin', `select company_assistant_usage($1)`, [panda]))
   await expectError('Only the admin sets the questions per person', () => as('martin', `update company set assistant_daily_per_person = 500 where id = $1 returning id`, [panda]).then((r) => { if (!r.length) throw new Error('not allowed') }))
+  const [{ id: answer }] = await sys(`select id from assistant_message where conversation_id = $1 and role = 'assistant'`, [chat])
+  await as('martin', `select rate_assistant_answer($1, 1::smallint)`, [answer])
+  check('The owner rates an answer', (await as('martin', `select feedback from assistant_message where id = $1`, [answer]))[0].feedback === 1)
+  await expectError('…nobody else does', () => as('carla', `select rate_assistant_answer($1, -1::smallint)`, [answer]))
+  await expectError('…nor rates their own questions', async () => {
+    const [{ id: q }] = await sys(`select id from assistant_message where conversation_id = $1 and role = 'user'`, [chat])
+    await as('martin', `select rate_assistant_answer($1, 1::smallint)`, [q])
+  })
+  await expectError('…nor with another value', () => as('martin', `select rate_assistant_answer($1, 5::smallint)`, [answer]))
+  await expectError('…nor writes it directly', () => as('martin', `update assistant_message set feedback = -1 where id = $1`, [answer]))
+  const rated = (await as('carla', `select company_assistant_usage($1) u`, [panda]))[0].u
+  check('The admin sees how many answers were useful, not which', rated.useful === 1 && rated.not_useful === 0)
   await sys(`update assistant_message set replaced_at = now() where conversation_id = $1 and role = 'assistant'`, [chat])
   check('A replaced answer stays for the limits, and its owner can tell it apart', (await as('martin', `select count(*)::int n from assistant_message where conversation_id = $1 and replaced_at is null`, [chat]))[0].n === 1)
   await expectError('…but cannot mark it themselves', () => as('martin', `update assistant_message set replaced_at = null where conversation_id = $1`, [chat]))

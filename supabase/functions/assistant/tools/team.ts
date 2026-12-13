@@ -45,6 +45,6 @@ export const teamDay: Tool<{ date: string | null }> = {
       rechazados: r.refused, cerrados: r.closed, por_revisar: r.to_review, para_corregir: r.needs_fix, aprobados: r.approved,
       ultimo_lugar: r.last_place, ultima_actividad: r.last_activity_at, enlace: links.memberDay(r.person_id, day),
     }))
-    return { fecha: day, activadores: people }
+    return { fecha: day, enlace: links.team(day), activadores: people }
   },
 }

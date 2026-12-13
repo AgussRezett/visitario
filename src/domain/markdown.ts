@@ -1,5 +1,6 @@
 // Vito answers in light Markdown. This reads it into blocks the app draws as React elements:
 // never as HTML, so nothing in an answer (or in the data it quotes) can inject markup.
+import { parseChart, type ChartSpec } from './vito-chart'
 
 export type Inline = { kind: 'text' | 'strong' | 'em' | 'code'; text: string } | { kind: 'link'; text: string; href: string }
 
@@ -12,6 +13,7 @@ export type Block =
   | { kind: 'list'; ordered: boolean; items: Inline[][] }
   | { kind: 'table'; head: Inline[][]; rows: Inline[][][] }
   | { kind: 'code'; text: string }
+  | { kind: 'chart'; chart: ChartSpec }
 
 const INLINE = /(\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g
 
@@ -59,8 +61,15 @@ export function parseMarkdown(source: string): Block[] {
     }
     if (line.trim().startsWith('```')) {
       flush()
+      const lang = line.trim().slice(3).trim().toLowerCase()
       const code: string[] = []
       while (++i < lines.length && !(lines[i] ?? '').trim().startsWith('```')) code.push(lines[i] ?? '')
+      // A chart Vito asked for: drawn when valid, left out when not (never shown as code).
+      if (lang === 'chart') {
+        const chart = parseChart(code.join('\n'))
+        if (chart) blocks.push({ kind: 'chart', chart })
+        continue
+      }
       blocks.push({ kind: 'code', text: code.join('\n') })
       continue
     }

@@ -1,4 +1,5 @@
 import { obj, optionalDate } from './args.ts'
+import { links } from './links.ts'
 import type { Tool } from './types.ts'
 
 interface FactVisit {
@@ -39,7 +40,7 @@ export const results: Tool<{ from: string; to: string }> = {
   label: 'Sumando los resultados del equipo…',
   spec: {
     name: 'resultados_por_activador',
-    description: 'Resultados de cada activador en un período, ordenados de más a menos activaciones: activaciones (visitas terminadas), rechazos, cerrados, pendientes, exhibiciones con foto, fotos, días trabajados, aprobadas y para corregir; más los totales del equipo. Usala para rankings ("quién activó más este mes"), comparar activadores o resumir un período. Sin fechas: desde el 1 del mes hasta hoy.',
+    description: 'Resultados de cada activador en un período, ordenados de más a menos activaciones: activaciones (visitas terminadas), rechazos, cerrados, pendientes, exhibiciones con foto, fotos, días trabajados, aprobadas y para corregir; más los totales del equipo y las activaciones del equipo día por día. Usala para rankings ("quién activó más este mes"), comparar activadores o resumir un período. Sin fechas: desde el 1 del mes hasta hoy.',
     parameters: {
       type: 'object',
       properties: {
@@ -67,7 +68,9 @@ export const results: Tool<{ from: string; to: string }> = {
     const facts = (data ?? { visits: [], people: [] }) as Facts
     const names = new Map(facts.people.map((p) => [p.id, [p.first, p.last].filter(Boolean).join(' ') || 'Sin nombre']))
     const rows = new Map<string, Row & { days: Set<string> }>()
+    const byDay = new Map<string, number>()
     for (const v of facts.visits) {
+      if (v.ws === 'done') byDay.set(v.d, (byDay.get(v.d) ?? 0) + 1)
       let r = rows.get(v.m)
       if (!r) {
         r = { activador: names.get(v.m) ?? 'Sin nombre', activaciones: 0, rechazos: 0, cerrados: 0, pendientes: 0, visitas: 0, exhibiciones_con_foto: 0, fotos: 0, dias_trabajados: 0, aprobadas: 0, para_corregir: 0, days: new Set() }
@@ -93,7 +96,9 @@ export const results: Tool<{ from: string; to: string }> = {
       nota: 'activaciones = visitas terminadas en el local; rechazos = el local no aceptó; cerrados = el local estaba cerrado.',
       activadores: ranking,
       totales: { activaciones: sum('activaciones'), rechazos: sum('rechazos'), cerrados: sum('cerrados'), pendientes: sum('pendientes'), visitas: sum('visitas'), exhibiciones_con_foto: sum('exhibiciones_con_foto'), fotos: sum('fotos') },
-      enlace: '/s/reports',
+      // The team's activations day by day (days with any), for the evolution in the period.
+      por_dia: [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([fecha, activaciones]) => ({ fecha, activaciones })),
+      enlace: links.reports(),
     }
   },
 }
