@@ -8,4 +8,6 @@ export const links = {
   assign: () => '/s/assign',
   reports: () => '/s/reports',
   directory: () => '/s/stores',
+  reviewList: () => '/s/review',
+  team: (date: string) => `/s/today?date=${date}`,
 }

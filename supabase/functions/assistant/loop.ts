@@ -10,9 +10,16 @@ export const MAX_RESULT = 12_000
 
 export type TurnEvent = { type: 'tool'; name: string; label: string }
 
+/** A lookup done for the answer: whether it worked and, if it brought one, the screen it is about. */
+export interface UsedTool {
+  name: string
+  ok: boolean
+  link?: string
+}
+
 export interface TurnResult {
   text: string
-  tools: { name: string; ok: boolean }[]
+  tools: UsedTool[]
   usage: Usage
   model: string
 }
@@ -27,7 +34,13 @@ export function asData(value: unknown): string {
   return `<datos_visitario>\n${text}\n</datos_visitario>`
 }
 
-async function runCall(call: ToolCall, tools: Map<string, Tool>, ctx: ToolContext): Promise<{ content: string; ok: boolean }> {
+// The screen a result is about ("enlace"), kept with the answer so the app can offer to go there.
+const linkOf = (value: unknown) => {
+  const link = value && typeof value === 'object' ? (value as { enlace?: unknown }).enlace : undefined
+  return typeof link === 'string' && /^\/[A-Za-z0-9\-._~/?=&%]*$/.test(link) ? link : undefined
+}
+
+async function runCall(call: ToolCall, tools: Map<string, Tool>, ctx: ToolContext): Promise<{ content: string; ok: boolean; link?: string }> {
   const tool = tools.get(call.name)
   if (!tool) return { content: asData({ error: `No existe la herramienta ${call.name}.` }), ok: false }
   let args: unknown
@@ -39,7 +52,8 @@ async function runCall(call: ToolCall, tools: Map<string, Tool>, ctx: ToolContex
   const parsed = tool.parse(args, ctx)
   if (!parsed.ok) return { content: asData({ error: parsed.error }), ok: false }
   try {
-    return { content: asData(await tool.run(ctx, parsed.value)), ok: true }
+    const result = await tool.run(ctx, parsed.value)
+    return { content: asData(result), ok: true, link: linkOf(result) }
   } catch (e) {
     // What the database refused, as it said it (RLS, guards): the model tells the person.
     return { content: asData({ error: e instanceof Error ? e.message : 'Falló la consulta.' }), ok: false }
@@ -73,8 +87,8 @@ export async function runTurn(p: {
     for (const call of c.toolCalls) {
       const tool = byName.get(call.name)
       p.onEvent?.({ type: 'tool', name: call.name, label: tool?.label ?? 'Buscando…' })
-      const { content, ok } = await runCall(call, byName, p.ctx)
-      used.push({ name: call.name, ok })
+      const { content, ok, link } = await runCall(call, byName, p.ctx)
+      used.push(link ? { name: call.name, ok, link } : { name: call.name, ok })
       messages.push({ role: 'tool', toolCallId: call.id, name: call.name, content })
     }
   }

@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import { useRouter } from '@tanstack/react-router'
+import { VitoChart } from '@/features/assistant/components/VitoChart'
 import { parseMarkdown, type Inline } from '@/domain/markdown'
 import styles from './VitoText.module.scss'
 
@@ -52,6 +53,7 @@ export function VitoText({ text }: { text: string }) {
           )
         }
         if (b.kind === 'code') return <pre key={i} className={styles.pre}>{b.text}</pre>
+        if (b.kind === 'chart') return <VitoChart key={i} chart={b.chart} />
         return <p key={i}><Line parts={b.inline} /></p>
       })}
     </div>

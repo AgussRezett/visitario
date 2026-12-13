@@ -1,19 +1,19 @@
 import { useState } from 'react'
 import clsx from 'clsx'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { History, SquarePen, Trash2 } from 'lucide-react'
 import { Sheet } from '@/ui/Sheet'
 import { useConfirm } from '@/ui/ConfirmDialog'
 import { useWorkContext } from '@/features/workday/context'
-import { ask, assistantKeys, assistantQuotaQuery, conversationsQuery, messagesQuery, useConversationActions } from '@/features/assistant/api'
-import { vitoUsage } from '@/domain/vito-quota'
+import { conversationsQuery } from '@/features/assistant/api'
+import { useVitoChat } from '@/features/assistant/useVitoChat'
 import { greeting } from '@/domain/vito-ui'
 import { VitoMark } from '@/features/assistant/components/VitoMark'
-import { ChatThread, type Failure, type Pending } from './ChatThread'
-import { Composer } from './Composer'
+import { ChatThread } from '@/features/assistant/components/ChatThread'
+import { Composer } from '@/features/assistant/components/Composer'
 import { ConversationList } from './ConversationList'
-import { Usage } from './Usage'
+import { Usage } from '@/features/assistant/components/Usage'
 import styles from './VitoPage.module.scss'
 
 const argentinaHour = () => Number(new Date().toLocaleString('en-US', { timeZone: 'America/Argentina/Buenos_Aires', hour: 'numeric', hourCycle: 'h23' }))
@@ -27,45 +27,21 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
   const ctx = useWorkContext()
   const companyId = ctx?.companyId ?? ''
   const navigate = useNavigate()
-  const client = useQueryClient()
   const list = useQuery({ ...conversationsQuery(companyId), enabled: Boolean(companyId) })
-  const messages = useQuery({ ...messagesQuery(conversation ?? ''), enabled: Boolean(conversation) })
-  const quota = useQuery({ ...assistantQuotaQuery(companyId), enabled: Boolean(companyId) })
-  const actions = useConversationActions(companyId)
+  const chat = useVitoChat({
+    companyId, conversation,
+    onConversation: (id) => void navigate({ to: '/s/vito', search: { c: id }, replace: true }),
+  })
+  const { actions, pending, failure, usage, busy } = chat
   const { confirm, dialog } = useConfirm()
-  const [pending, setPending] = useState<Pending | null>(null)
-  // The last question that got no answer: why, and whether it was saved (to retry it in place).
-  const [failure, setFailure] = useState<Failure | null>(null)
   const [listOpen, setListOpen] = useState(false)
 
   const open = (id: string | null) => {
     setListOpen(false)
-    setFailure(null)
+    chat.reset()
     void navigate({ to: '/s/vito', search: id ? { c: id } : {} })
   }
-
-  /** Asks, or asks again in place of an earlier question (`replace`: retrying or editing it). */
-  const send = async (text: string, replace: string | null = null) => {
-    setFailure(null)
-    setPending({ question: text, status: 'Pensando…', replace })
-    let chat = conversation
-    let saved: string | null = null
-    let failed: string | null = null
-    await ask({ companyId, conversationId: conversation, message: text, replace }, (e) => {
-      if (e.type === 'conversation') {
-        saved = e.question
-        if (e.id !== chat) {
-          chat = e.id
-          void navigate({ to: '/s/vito', search: { c: e.id }, replace: true })
-        }
-      } else if (e.type === 'tool') setPending((p) => (p ? { ...p, status: e.label } : p))
-      else if (e.type === 'error') failed = e.code
-    }).catch(() => { failed = 'ai_failed' })
-    if (chat) await client.invalidateQueries({ queryKey: assistantKeys.messages(chat) })
-    await Promise.all([actions.refresh(), client.invalidateQueries({ queryKey: assistantKeys.quota(companyId) })])
-    if (failed) setFailure({ code: failed, question: text, saved })
-    setPending(null)
-  }
+  const send = chat.send
 
   const remove = async (id: string) => {
     const ok = await confirm({ title: '¿Borrar esta conversación?', description: 'Se borra para siempre.', confirmLabel: 'Borrar', tone: 'danger' })
@@ -76,12 +52,8 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
 
   const conversations = list.data ?? []
   const current = conversations.find((c) => c.id === conversation)
-  const shown = conversation ? messages.data ?? [] : []
+  const shown = chat.messages
   const fresh = !conversation && !pending && !failure
-  const usage = quota.data ? vitoUsage(quota.data) : null
-  // Used up (the day, the month or the plan): nothing to send until it comes back.
-  const closed = Boolean(usage?.closed)
-  const busy = Boolean(pending) || !companyId || closed
   const conversationList = (
     <ConversationList conversations={conversations} current={conversation} onOpen={open} onRemove={(id) => void remove(id)} />
   )
@@ -130,7 +102,7 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
             <div className={styles.body}>
               <div className={styles.content}>
                 <ChatThread messages={shown} pending={pending} failure={failure} busy={busy}
-                  onAsk={(text, replace) => void send(text, replace)} />
+                  onAsk={(text, replace) => void send(text, replace)} onRate={chat.rate} />
               </div>
             </div>
             <footer className={styles.foot}>{composer}</footer>

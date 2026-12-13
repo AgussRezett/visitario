@@ -28,6 +28,7 @@ export function VitoUsage({ companyId, perPerson, onPerPerson, cardClass, headin
   const q = quota.data
   const share = q ? monthShare(q.monthUsed, q.monthLimit) : 0
   const people = usage.data?.people ?? []
+  const rated = (usage.data?.useful ?? 0) + (usage.data?.notUseful ?? 0)
 
   return (
     <section className={cardClass} aria-label="Vito">
@@ -48,6 +49,12 @@ export function VitoUsage({ companyId, perPerson, onPerPerson, cardClass, headin
           <p className={helpClass}>Vito no está incluido en el plan. Para sumarlo, avisale a Visitario.</p>
         )
       ) : quota.isPending ? <Skeleton height={64} /> : null}
+
+      {rated ? (
+        <p className={helpClass}>
+          <b>{Math.round(((usage.data?.useful ?? 0) / rated) * 100)} %</b> de las respuestas valoradas este mes le sirvieron al equipo ({usage.data?.useful} de {rated}).
+        </p>
+      ) : null}
 
       <Select
         label="Preguntas por persona, por día"

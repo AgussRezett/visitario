@@ -111,6 +111,7 @@ export type Database = {
           output_tokens: number | null
           role: string
           replaced_at: string | null
+          feedback: number | null
           tools: Json
         }
         Insert: {
@@ -125,6 +126,7 @@ export type Database = {
           output_tokens?: number | null
           role: string
           replaced_at?: string | null
+          feedback?: number | null
           tools?: Json
         }
         Update: {
@@ -139,6 +141,7 @@ export type Database = {
           output_tokens?: number | null
           role?: string
           replaced_at?: string | null
+          feedback?: number | null
           tools?: Json
         }
         Relationships: []
@@ -2120,6 +2123,7 @@ export type Database = {
         Returns: { month_used: number; month_limit: number; my_today: number; my_daily_limit: number | null }[]
       }
       company_assistant_usage: { Args: { p_company: string }; Returns: Json }
+      rate_assistant_answer: { Args: { p_message: number; p_value: number | null }; Returns: undefined }
       ai_quota: {
         Args: { p_company: string }
         Returns: { month_used: number; month_limit: number; my_today: number; my_daily_limit: number | null }[]

@@ -27,10 +27,12 @@ interface ChatThreadProps {
   busy: boolean
   /** Ask (again): `replace` is the question it takes the place of, if any. */
   onAsk: (text: string, replace: string | null) => void
+  /** Rate an answer. */
+  onRate?: (id: string, value: 1 | -1 | null) => void
 }
 
 /** The conversation, oldest first; it follows the latest. */
-export function ChatThread({ messages, pending, failure, busy, onAsk }: ChatThreadProps) {
+export function ChatThread({ messages, pending, failure, busy, onAsk, onRate }: ChatThreadProps) {
   const end = useRef<HTMLDivElement>(null)
   // While a question is retried or edited, what it replaces is already gone.
   const cut = pending?.replace ? Number(pending.replace) : null
@@ -66,7 +68,7 @@ export function ChatThread({ messages, pending, failure, busy, onAsk }: ChatThre
             <Question text={m.content} editable={!busy && m.id === lastQuestion?.id} onSend={(text) => onAsk(text, m.id)} />
           </li>
         ) : (
-          <li key={m.id} className={styles.vito}><Answer message={m} /></li>
+          <li key={m.id} className={styles.vito}><Answer message={m} onRate={onRate ? (v) => onRate(m.id, v) : undefined} /></li>
         )
       ))}
       {unanswered ? failed(unanswered.content, unanswered.id) : null}

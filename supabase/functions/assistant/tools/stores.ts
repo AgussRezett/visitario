@@ -129,6 +129,7 @@ export const unvisited: Tool<{ days: number; area: string | null; limit: number 
       .sort((x, y) => (x.last_visit_date ?? '').localeCompare(y.last_visit_date ?? ''))
     return {
       sin_visita_desde: since,
+      enlace: links.assign(),
       total: rows.length,
       locales: rows.slice(0, limit).map((s) => ({
         local_id: s.id, nombre: s.name, direccion: s.address, zona: s.area, numero_cliente: s.customer_number,

@@ -24,6 +24,8 @@ import { DayTracking } from '@/features/tracking/components/DayTracking'
 import { SyncStatus } from '@/features/sync/components/SyncStatus'
 import { useNavBadges } from '@/features/shell/useNavBadges'
 import { VitoFab } from '@/features/assistant/components/VitoFab'
+import { VitoPanel } from '@/features/assistant/components/VitoPanel'
+import { VitoPanelContext, useVitoPanelState } from '@/features/assistant/vito-panel'
 import { MainOverlayContext } from './main-overlay-context'
 import styles from './AppShell.module.scss'
 
@@ -56,9 +58,13 @@ export function AppShell({ me, active, children }: Props) {
   useBaseTitle(titleFor(useRouterState({ select: (r) => r.location.pathname }), active?.role ?? null), 'shell')
   const immersive = useMatches({ select: (matches) => matches.some((m) => m.staticData.immersive) })
   const fill = useMatches({ select: (matches) => matches.some((m) => m.staticData.fill) })
+  // Vito beside any screen, for supervisors and admins on a computer.
+  const vito = useVitoPanelState(active?.role === 'supervisor' || active?.role === 'admin')
+  const onVitoPage = useRouterState({ select: (r) => r.location.pathname.startsWith('/s/vito') })
 
   return (
-    <div className={styles.shell}>
+    <VitoPanelContext.Provider value={vito}>
+    <div className={clsx(styles.shell, vito.open && !onVitoPage && styles.withPanel)}>
       <aside className={styles.sidebar} data-scroll>
         <Link to="/" aria-label="Inicio" className={styles.sidebarLogo}><Logo /></Link>
         {active ? <RoleSwitcher memberships={me.memberships} active={active} /> : null}
@@ -115,6 +121,7 @@ export function AppShell({ me, active, children }: Props) {
       {/* Same grid cell as <main>, on top: floating actions without fixed positioning */}
       <div ref={setOverlay} className={clsx(styles.overlay, immersive && styles.phoneHidden)} />
       <div className={styles.corner}><VitoFab role={active?.role ?? null} /></div>
+      <VitoPanel />
 
       {mobileItems.length > 1 ? (
         <nav aria-label="Secciones" className={clsx(styles.bottomNav, immersive && styles.phoneHidden)} style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
@@ -141,5 +148,6 @@ export function AppShell({ me, active, children }: Props) {
         </nav>
       ) : null}
     </div>
+    </VitoPanelContext.Provider>
   )
 }
