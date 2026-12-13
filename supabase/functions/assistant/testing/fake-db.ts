@@ -14,6 +14,7 @@ export function query(result: Result, steps: unknown[][] = []): Query {
     lte: (c, v) => (steps.push(['lte', c, v]), q),
     order: (c, o) => (steps.push(['order', c, o]), q),
     limit: (n) => (steps.push(['limit', n]), q),
+    range: (a, b) => (steps.push(['range', a, b]), q),
     then: (ok, ko) => Promise.resolve(result).then(ok, ko),
   }
   return q
