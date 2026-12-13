@@ -1,0 +1,159 @@
+@use '@/styles/abstracts' as *;
+
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+// Only on a computer. Up to 1280 px it slides over the right edge; wider, it takes its own
+// column and the screen makes room, so both are seen at once.
+.panel {
+  display: none;
+
+  @include up(lg) {
+    @include flex(column);
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    width: min(420px, 92vw);
+    border-left: 1px solid $color-line;
+    background: $color-ground;
+    box-shadow: $shadow-sheet;
+    animation: slide 280ms $ease-out both;
+  }
+
+  @include up(xl) {
+    position: static;
+    grid-area: panel;
+    width: auto;
+    min-height: 0;
+    box-shadow: none;
+  }
+}
+
+.head {
+  @include flex(row, $gap: space(1), $align: center);
+  flex-shrink: 0;
+  min-height: space(14);
+  padding: space(1) space(2) space(1) space(4);
+  border-bottom: 1px solid $color-line;
+}
+
+.title {
+  @include text(small);
+  @include truncate;
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 0 space(1);
+  font-weight: $weight-bold;
+  color: $color-ink;
+}
+
+.icon {
+  @include center;
+  @include square(space(10));
+  @include transition-colors;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: $radius-md;
+  background: transparent;
+  color: $color-ink-muted;
+  cursor: pointer;
+
+  @include hover {
+    background: $color-muted;
+    color: $color-ink;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-forest;
+    outline-offset: -2px;
+
+    @include dark {
+      outline-color: $color-lime;
+    }
+  }
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: space(4);
+}
+
+.hello {
+  @include flex(column, $gap: space(3), $align: center, $justify: center);
+  height: 100%;
+  text-align: center;
+  animation: rise 360ms $ease-out both;
+}
+
+.hello-text {
+  @include text(body);
+  margin: 0;
+  font-weight: $weight-semibold;
+  color: $color-ink;
+}
+
+.foot {
+  @include flex(column, $gap: space(2));
+  flex-shrink: 0;
+  padding: space(2) space(3) space(3);
+}
+
+// What "this" means to Vito now: the screen beside it.
+.chip {
+  @include flex(row, $gap: space(1.5), $align: center);
+  @include text(tiny);
+  align-self: flex-start;
+  margin: 0;
+  padding: 0 space(1) 0 space(2.5);
+  border-radius: $radius-full;
+  background: $color-lime-soft;
+  color: $color-lime-soft-ink;
+
+  @include dark {
+    background: $color-muted;
+    color: $color-ink;
+  }
+}
+
+.chip-close {
+  @include center;
+  @include square(space(7));
+  border: 0;
+  border-radius: $radius-full;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+
+  @include hover {
+    background: color-mix(in srgb, currentcolor 12%, transparent);
+  }
+}
+
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .hello {
+    animation: none;
+  }
+}

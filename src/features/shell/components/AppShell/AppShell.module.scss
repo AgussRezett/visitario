@@ -22,6 +22,16 @@
   }
 }
 
+// Vito's panel open on a wide screen: it takes a column and the screen makes room.
+.with-panel {
+  @include up(xl) {
+    grid-template:
+      'sidebar update panel' auto
+      'sidebar main panel' minmax(0, 1fr)
+      / $sidebar-width minmax(0, 1fr) 420px;
+  }
+}
+
 // ---- Desktop sidebar (scrolls on its own if it ever runs long)
 .sidebar {
   @include flex(column, $gap: space(1));

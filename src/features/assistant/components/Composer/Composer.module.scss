@@ -1,0 +1,73 @@
+@use '@/styles/abstracts' as *;
+
+.composer {
+  @include flex(row, $gap: space(2), $align: flex-end);
+  padding: space(2);
+  border: 1.5px solid $color-control;
+  border-radius: $radius-lg;
+  background: $color-card;
+  box-shadow: $shadow-sheet;
+
+  &:focus-within {
+    border-color: $color-forest;
+
+    @include dark {
+      border-color: $color-lime;
+    }
+  }
+}
+
+.field {
+  flex: 1;
+  min-width: 0;
+}
+
+// The label is for screen readers; the placeholder says it on screen.
+.label {
+  @include visually-hidden;
+}
+
+.input {
+  @include text(body);
+  display: block;
+  width: 100%;
+  min-height: space(11);
+  max-height: 40dvh;
+  padding: space(2.5) space(2);
+  border: 0;
+  background: transparent;
+  color: $color-ink;
+  resize: none;
+  field-sizing: content;
+
+  &:focus {
+    outline: none;
+  }
+
+  &::placeholder {
+    color: $color-ink-subtle;
+  }
+}
+
+.send {
+  @include center;
+  @include square(space(11));
+  @include transition-colors;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: $radius-md;
+  background: $color-forest;
+  color: $color-on-forest;
+  cursor: pointer;
+
+  &:disabled {
+    background: $color-muted;
+    color: $color-ink-subtle;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-lime;
+    outline-offset: 2px;
+  }
+}

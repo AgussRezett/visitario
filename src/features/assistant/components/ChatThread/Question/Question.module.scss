@@ -1,0 +1,130 @@
+@use '@/styles/abstracts' as *;
+
+.question {
+  @include flex(column, $gap: space(1), $align: flex-end);
+  max-width: min(85%, 560px);
+}
+
+// The person's question: on the right, in the brand's green.
+.bubble {
+  @include text(body);
+  margin: 0;
+  padding: space(2.5) space(4);
+  border-radius: $radius-lg $radius-lg $radius-sm $radius-lg;
+  background: $color-forest;
+  color: $color-on-forest;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.edit-button {
+  @include flex(row, $gap: space(1), $align: center);
+  @include text(tiny);
+  @include transition-colors;
+  min-height: space(8);
+  padding: 0 space(2);
+  border: 0;
+  border-radius: $radius-sm;
+  background: transparent;
+  font-weight: $weight-semibold;
+  color: $color-ink-subtle;
+  cursor: pointer;
+
+  @include hover {
+    background: $color-muted;
+    color: $color-ink;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-forest;
+
+    @include dark {
+      outline-color: $color-lime;
+    }
+  }
+}
+
+// Editing: the question opens as a box in the same place.
+.edit {
+  @include flex(column, $gap: space(2));
+  width: min(100%, 560px);
+  padding: space(2);
+  border: 1.5px solid $color-forest;
+  border-radius: $radius-lg;
+  background: $color-card;
+  animation: open 200ms ease both;
+
+  @include dark {
+    border-color: $color-lime;
+  }
+}
+
+.label {
+  @include visually-hidden;
+}
+
+.input {
+  @include text(body);
+  width: 100%;
+  min-height: space(12);
+  max-height: 30dvh;
+  padding: space(1.5) space(2);
+  border: 0;
+  background: transparent;
+  color: $color-ink;
+  resize: none;
+  field-sizing: content;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.edit-actions {
+  @include flex(row, $gap: space(2), $justify: flex-end);
+}
+
+.cancel,
+.save {
+  @include text(label);
+  @include transition-colors;
+  min-height: $touch-target;
+  padding: 0 space(4);
+  border: 0;
+  border-radius: $radius-md;
+  font-weight: $weight-bold;
+  cursor: pointer;
+}
+
+.cancel {
+  background: transparent;
+  color: $color-ink-muted;
+
+  @include hover {
+    background: $color-muted;
+  }
+}
+
+.save {
+  background: $color-forest;
+  color: $color-on-forest;
+
+  &:disabled {
+    background: $color-muted;
+    color: $color-ink-subtle;
+    cursor: default;
+  }
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edit {
+    animation: none;
+  }
+}
