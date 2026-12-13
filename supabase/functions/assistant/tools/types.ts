@@ -17,6 +17,7 @@ export interface Query extends PromiseLike<Result> {
   lte(column: string, value: unknown): Query
   order(column: string, options?: { ascending?: boolean }): Query
   limit(n: number): Query
+  range(from: number, to: number): Query
 }
 
 export interface Db {

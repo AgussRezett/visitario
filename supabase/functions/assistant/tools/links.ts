@@ -7,4 +7,5 @@ export const links = {
   issues: () => '/s/issues',
   assign: () => '/s/assign',
   reports: () => '/s/reports',
+  directory: () => '/s/stores',
 }
