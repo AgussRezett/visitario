@@ -2,17 +2,19 @@
 
 $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-// The chat fills the content area: header on top, the conversation scrolling in the middle,
-// the question at the bottom. Nothing floats over anything. Computer: the list at the side.
+// The chat fills the content area. With conversations, the computer shows them at the side;
+// without any, the chat has the whole width (no empty column).
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   flex: 1;
   height: 100%;
   min-height: 0;
+}
 
+.with-list {
   @include up(lg) {
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: 272px minmax(0, 1fr);
   }
 }
 
@@ -23,7 +25,7 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     display: block;
     min-height: 0;
     overflow-y: auto;
-    padding: space(5) space(3);
+    padding: space(4) space(3);
     border-right: 1px solid $color-line;
   }
 }
@@ -34,46 +36,44 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   min-height: 0;
 }
 
-// ---- A slim header: Vito, the conversation's name, and only the actions that do something
-.head {
-  @include flex(row, $gap: space(3), $align: center);
+// ---- A slim bar: the conversation's name and what can be done with it
+.bar {
+  @include flex(row, $gap: space(2), $align: center);
   flex-shrink: 0;
-  min-height: space(14);
-  padding: space(1.5) space(2) space(1.5) space(4);
+  min-height: space(12);
+  padding: space(1) space(2) space(1) space(4);
   border-bottom: 1px solid $color-line;
 
   @include up(lg) {
-    padding: space(2) space(6) space(2) space(8);
+    padding: space(1) space(5) space(1) space(8);
   }
 }
 
-.who {
-  @include flex(column);
-  flex: 1;
-  min-width: 0;
+// On a new chat the bar is only the phone's way to the other conversations.
+.phone-only {
+  border-bottom: 0;
+
+  @include up(lg) {
+    display: none;
+  }
 }
 
 .title {
-  @include text(body);
-  margin: 0;
-  font-weight: $weight-extrabold;
-  line-height: 1.2;
-}
-
-.subtitle {
   @include text(small);
   @include truncate;
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  color: $color-ink-muted;
+  font-weight: $weight-semibold;
+  color: $color-ink;
 }
 
-.head-actions {
+.bar-actions {
   @include flex(row, $align: center);
   flex-shrink: 0;
 }
 
-.icon,
-.history {
+.icon {
   @include center;
   @include square($touch-target);
   @include transition-colors;
@@ -103,11 +103,53 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-// On the computer the list (with its "Nueva conversación") is always beside: no buttons for it.
-.history {
+// On the computer the list at the side already has these.
+.phone {
   @include up(lg) {
     display: none;
   }
+}
+
+// ---- A new chat: Vito greets, and the question box is right there
+.start {
+  @include flex(column, $gap: space(6), $justify: center);
+  flex: 1;
+  width: 100%;
+  max-width: 720px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: space(6) space(3) space(3);
+  overflow-y: auto;
+
+  @include up(lg) {
+    gap: space(8);
+    padding: space(8);
+  }
+}
+
+.hello {
+  @include flex(column, $gap: space(2), $align: center);
+  text-align: center;
+  animation: rise 420ms $ease-out both;
+}
+
+.hello-title {
+  @include heading(title);
+  margin: space(3) 0 0;
+
+  @include up(lg) {
+    @include heading(display);
+  }
+}
+
+.hello-text {
+  @include text(body);
+  margin: 0;
+  color: $color-ink-muted;
+}
+
+.start-box {
+  animation: rise 420ms 80ms $ease-out both;
 }
 
 // ---- The conversation: the only part that scrolls
@@ -119,9 +161,7 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .content {
-  @include flex(column);
   width: 100%;
-  min-height: 100%;
   max-width: 760px;
   margin: 0 auto;
   padding: space(5) space(4) space(3);
@@ -131,68 +171,6 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 }
 
-// ---- Before the first question: Vito says hello, with questions to start
-.hello {
-  @include flex(column, $gap: space(2), $align: center);
-  margin: auto 0;
-  padding: space(2) 0;
-  text-align: center;
-  animation: rise 360ms $ease-out both;
-}
-
-.hello-title {
-  @include heading(title);
-  margin: space(3) 0 0;
-}
-
-.hello-text {
-  @include text(small);
-  max-width: 380px;
-  margin: 0;
-  color: $color-ink-muted;
-
-  @include up(lg) {
-    @include text(body);
-  }
-}
-
-.tips {
-  @include flex(column, $gap: space(2));
-  width: 100%;
-  max-width: 440px;
-  margin: space(4) 0 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-
-  li {
-    @include text(small);
-    position: relative;
-    padding-left: space(5);
-    color: $color-ink-muted;
-    animation: rise 360ms $ease-out both;
-
-    // A small lime tick, Visitario's mark, in place of a bullet.
-    &::before {
-      content: '';
-      position: absolute;
-      top: 0.55em;
-      left: space(1);
-      width: space(2);
-      height: space(2);
-      border-radius: 2px;
-      background: $color-lime;
-    }
-
-    @for $i from 1 through 3 {
-      &:nth-child(#{$i}) {
-        animation-delay: #{60ms + $i * 60ms};
-      }
-    }
-  }
-}
-
-// ---- The question, always at the bottom, never over the conversation
 .foot {
   flex-shrink: 0;
   width: 100%;
@@ -208,13 +186,13 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .hello,
-  .tips li {
+  .start-box {
     animation: none;
   }
 }

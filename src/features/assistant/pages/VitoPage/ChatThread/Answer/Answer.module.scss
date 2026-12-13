@@ -1,0 +1,48 @@
+@use '@/styles/abstracts' as *;
+
+// Vito's answer reads as text on the page, not a bubble: the person's questions are the
+// bubbles, so who said what is clear without a face on every message.
+.answer {
+  @include flex(column, $gap: space(2));
+  min-width: 0;
+}
+
+.meta {
+  @include flex(row, $gap: space(1) space(3), $align: center);
+  flex-wrap: wrap;
+  margin-left: calc(-1 * space(2));
+}
+
+.copy {
+  @include flex(row, $gap: space(1), $align: center);
+  @include text(tiny);
+  @include transition-colors;
+  min-height: space(8);
+  padding: 0 space(2);
+  border: 0;
+  border-radius: $radius-sm;
+  background: transparent;
+  font-weight: $weight-semibold;
+  color: $color-ink-subtle;
+  cursor: pointer;
+
+  @include hover {
+    background: $color-muted;
+    color: $color-ink;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $color-forest;
+
+    @include dark {
+      outline-color: $color-lime;
+    }
+  }
+}
+
+// What Vito looked at: a quiet line, so the answer can be trusted and checked.
+.sources {
+  @include text(tiny);
+  margin: 0;
+  color: $color-ink-subtle;
+}

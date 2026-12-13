@@ -9,7 +9,7 @@ export function AskVito({ question, label = 'Preguntale a Vito' }: { question: s
   if (ctx?.role !== 'supervisor' && ctx?.role !== 'admin') return null
   return (
     <Link to="/s/vito" search={{ q: question }} className={styles.ask}>
-      <VitoMark size="sm" />
+      <VitoMark size="xs" />
       {label}
     </Link>
   )

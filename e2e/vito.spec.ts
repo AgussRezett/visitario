@@ -7,6 +7,8 @@ const state = (): FakeState => ({ workday: null, visits: [], uploads: [], member
 
 test.beforeEach(({ page }) => atFakeToday(page))
 
+const HELLO = /^(Buen día|Buenas tardes|Buenas noches), Agustín$/
+
 async function askVito(page: Page, text: string) {
   await page.getByRole('textbox', { name: 'Preguntale a Vito' }).fill(text)
   await page.getByRole('button', { name: 'Enviar' }).click()
@@ -22,12 +24,12 @@ test('a supervisor asks Vito, sees it at work, and gets the answer; the conversa
   }
   await installFakeSupabase(page, s, 'supervisor')
   await page.goto('/s/vito')
-  await expect(page.getByText('Hola, Agustín. Soy Vito.')).toBeVisible()
+  // A new chat: a greeting by the hour and the box, nothing else (no header, no tips, no shortcuts).
+  await expect(page.getByRole('heading', { level: 1, name: HELLO })).toBeVisible()
+  await expect(page.getByText('¿Qué querés saber hoy de Panda?')).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Cómo usarlo' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Conversaciones' })).toHaveCount(0)
   await page.screenshot({ path: `test-results/vito-hello-${info.project.name}.png`, fullPage: true })
-
-  // No shortcut buttons: a few tips to read, and the box to write.
-  await expect(page.getByRole('list', { name: 'Cómo usarlo' }).getByRole('listitem')).toHaveCount(3)
-  await expect(page.getByRole('button', { name: '¿Cómo viene el equipo hoy?' })).toHaveCount(0)
   await askVito(page, '¿Cómo viene el equipo hoy?')
   const thread = page.getByRole('list', { name: 'Conversación con Vito' })
   await expect(thread.getByRole('table')).toBeVisible()
@@ -35,6 +37,9 @@ test('a supervisor asks Vito, sees it at work, and gets the answer; the conversa
   await expect(thread.getByText('1', { exact: true })).toHaveCount(1)
   expect(s.vitoAsked?.[0]).toMatchObject({ company: 'c1', conversation: null, message: '¿Cómo viene el equipo hoy?' })
   await expect(page).toHaveURL(/\/s\/vito\?c=/)
+  // The answer has no face of its own: under it, what Vito looked at and a copy button.
+  await expect(thread.getByText('Revisó el día del equipo')).toBeVisible()
+  await expect(thread.getByRole('button', { name: 'Copiar la respuesta' })).toBeVisible()
 
   // The next question goes in the same conversation; Enter sends.
   const box = page.getByRole('textbox', { name: 'Preguntale a Vito' })
@@ -47,8 +52,8 @@ test('a supervisor asks Vito, sees it at work, and gets the answer; the conversa
   await page.screenshot({ path: `test-results/vito-chat-${info.project.name}.png`, fullPage: true })
 
   // A new conversation starts empty; the old one is in the list.
-  await page.getByRole('button', { name: 'Nueva conversación' }).first().click()
-  await expect(page.getByText('Hola, Agustín. Soy Vito.')).toBeVisible()
+  await page.getByRole('button', { name: 'Nueva conversación' }).filter({ visible: true }).first().click()
+  await expect(page.getByRole('heading', { level: 1, name: HELLO })).toBeVisible()
   if (info.project.name === 'mobile') await page.getByRole('button', { name: 'Conversaciones' }).click()
   await page.getByRole('navigation', { name: 'Conversaciones con Vito' }).filter({ visible: true }).getByRole('button', { name: /^¿Cómo viene el equipo hoy\?/ }).click()
   await expect(thread.getByText('Sí: mañana Diego tiene 7 locales.')).toBeVisible()
@@ -133,7 +138,7 @@ test('a question with no answer is retried in place; the last one can be edited;
 
   await page.getByRole('button', { name: 'Borrar esta conversación' }).click()
   await page.getByRole('button', { name: 'Borrar', exact: true }).click()
-  await expect(page.getByText(/Soy Vito/)).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: HELLO })).toBeVisible()
   expect(s.vitoChats?.[0]?.deleted_at).toBeTruthy()
 })
 

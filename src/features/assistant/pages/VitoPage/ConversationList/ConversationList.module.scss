@@ -1,15 +1,26 @@
 @use '@/styles/abstracts' as *;
 
 .list {
-  @include flex(column, $gap: space(3));
+  @include flex(column, $gap: space(4));
 }
 
 .new {
   width: 100%;
 }
 
-.items {
+.group {
   @include flex(column, $gap: space(1));
+}
+
+.when {
+  @include eyebrow;
+  margin: 0;
+  padding: 0 space(3);
+  color: $color-ink-subtle;
+}
+
+.items {
+  @include flex(column, $gap: space(0.5));
   margin: 0;
   padding: 0;
   list-style: none;
@@ -18,10 +29,19 @@
 .item {
   @include flex(row, $align: center);
   @include transition-colors;
+  position: relative;
   border-radius: $radius-md;
 
   @include hover {
     background: $color-muted;
+
+    .remove {
+      opacity: 1;
+    }
+  }
+
+  &:focus-within .remove {
+    opacity: 1;
   }
 }
 
@@ -31,10 +51,15 @@
   @include hover {
     background: $color-lime-soft;
   }
+
+  @include dark {
+    background: $color-muted;
+  }
 }
 
 .open {
-  @include flex(column, $gap: space(0.5));
+  @include text(small);
+  @include truncate;
   flex: 1;
   min-width: 0;
   min-height: $touch-target;
@@ -46,35 +71,33 @@
   cursor: pointer;
 }
 
-.title {
-  @include text(small);
-  @include truncate;
+.on .open {
   font-weight: $weight-semibold;
 }
 
-.when {
-  @include text(tiny);
-  color: $color-ink-subtle;
-}
-
+// The trash shows on hover or focus; on touch screens (no hover) it is always there.
 .remove {
   @include center;
-  @include square($touch-target);
+  @include square(space(10));
   flex-shrink: 0;
   border: 0;
   border-radius: $radius-md;
   background: transparent;
   color: $color-ink-subtle;
+  opacity: 0;
   cursor: pointer;
+  transition: opacity 150ms ease;
 
   @include hover {
     color: $color-refused;
   }
-}
 
-.empty {
-  @include text(small);
-  margin: 0;
-  padding: space(2) space(3);
-  color: $color-ink-muted;
+  &:focus-visible {
+    opacity: 1;
+    outline: 2px solid $color-forest;
+  }
+
+  @media (hover: none) {
+    opacity: 1;
+  }
 }

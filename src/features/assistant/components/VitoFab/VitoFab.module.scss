@@ -1,17 +1,71 @@
 @use '@/styles/abstracts' as *;
 
-// Vito's face on forest, floating at the corner of the content.
+$ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+$spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+// Vito waiting at the corner: forest round button with its face; it pops in once, and on
+// hover (computer) it grows into a pill that says what it is for and looks up at you.
 .fab {
-  @include center;
-  @include square(space(14));
-  border-radius: $radius-lg;
+  @include flex(row, $gap: 0, $align: center);
+  height: space(14);
+  padding: 0 space(2.5);
+  border-radius: $radius-full;
   background: $color-forest;
   box-shadow: $shadow-sheet;
+  color: $color-on-forest;
   text-decoration: none;
-  transition: transform 150ms ease;
+  animation: arrive 520ms $spring both;
+  transition: transform 180ms $ease-out, background-color 180ms ease;
 
   @include hover {
-    background: $color-forest-hover;
+    --vito-look-y: -1.5px;
+    --vito-look-x: 1px;
     transform: translateY(-2px);
+    background: $color-forest-hover;
+
+    .label {
+      max-width: 12rem;
+      margin-left: space(2);
+      opacity: 1;
+    }
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
+  &:focus-visible {
+    outline: 3px solid $color-lime;
+    outline-offset: 3px;
+  }
+
+  // On the dark theme the forest would sink into the page: a lime edge keeps it in sight.
+  @include dark {
+    box-shadow: $shadow-sheet, inset 0 0 0 1px color-mix(in srgb, $color-lime 45%, transparent);
+  }
+}
+
+.label {
+  @include text(label);
+  max-width: 0;
+  overflow: hidden;
+  font-weight: $weight-bold;
+  white-space: nowrap;
+  opacity: 0;
+  transition: max-width 260ms $ease-out, margin 260ms $ease-out, opacity 200ms ease;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fab,
+  .label {
+    animation: none;
+    transition: none;
   }
 }

@@ -55,7 +55,7 @@ export async function handleAssistant({ path, state, route, json, body }: Ctx): 
   const question = next()
   messages.push({ id: question, conversation_id: id, role: 'user', content: b.message })
   const failed = answer === 'ERROR'
-  if (!failed) messages.push({ id: next(), conversation_id: id, role: 'assistant', content: answer })
+  if (!failed) messages.push({ id: next(), conversation_id: id, role: 'assistant', content: answer, tools: [{ name: 'equipo_del_dia', ok: true }] })
   const events = [
     ['conversation', { id, question }],
     ['tool', { name: 'equipo_del_dia', label: 'Mirando cómo viene el equipo…' }],

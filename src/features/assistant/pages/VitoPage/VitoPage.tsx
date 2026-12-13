@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import clsx from 'clsx'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { History, SquarePen, Trash2 } from 'lucide-react'
@@ -7,6 +8,7 @@ import { useConfirm } from '@/ui/ConfirmDialog'
 import { useWorkContext } from '@/features/workday/context'
 import { ask, assistantKeys, assistantQuotaQuery, conversationsQuery, messagesQuery, useConversationActions } from '@/features/assistant/api'
 import { vitoUsage } from '@/domain/vito-quota'
+import { greeting } from '@/domain/vito-ui'
 import { VitoMark } from '@/features/assistant/components/VitoMark'
 import { ChatThread, type Failure, type Pending } from './ChatThread'
 import { Composer } from './Composer'
@@ -14,14 +16,13 @@ import { ConversationList } from './ConversationList'
 import { Usage } from './Usage'
 import styles from './VitoPage.module.scss'
 
-// What Vito is good for: a few lines to read, not buttons to press.
-const TIPS = [
-  'Preguntale como a un compañero: por tu equipo, una jornada, un local o un vendedor.',
-  'Pedile resúmenes, comparaciones o lo que quedó pendiente, del día que quieras.',
-  'Cuando te nombre una pantalla, tocá el link para ir directo.',
-]
+const argentinaHour = () => Number(new Date().toLocaleString('en-US', { timeZone: 'America/Argentina/Buenos_Aires', hour: 'numeric', hourCycle: 'h23' }))
 
-/** Talking with Vito: the conversations at the side (in a sheet on the phone), the chat, the question. */
+/**
+ * Talking with Vito. A new chat is a greeting with the question box in the middle; once it
+ * starts, the conversation fills the space and the box goes down. The conversations are at the
+ * side when there are any (in a sheet on the phone). No header repeating who Vito is.
+ */
 export function VitoPage({ conversation, question }: { conversation: string | null; question: string | null }) {
   const ctx = useWorkContext()
   const companyId = ctx?.companyId ?? ''
@@ -85,51 +86,56 @@ export function VitoPage({ conversation, question }: { conversation: string | nu
     <ConversationList conversations={conversations} current={conversation} onOpen={open} onRemove={(id) => void remove(id)} />
   )
 
+  const hasList = conversations.length > 0
+  const composer = (
+    <>
+      <Composer key={question ?? ''} initial={question} busy={busy} onSend={(q) => void send(q)} />
+      <Usage usage={usage} />
+    </>
+  )
+
   return (
-    <div className={styles.page}>
-      <aside className={styles.side}>{conversationList}</aside>
+    <div className={clsx(styles.page, hasList && styles.withList)}>
+      {hasList ? <aside className={styles.side}>{conversationList}</aside> : null}
       <section className={styles.chat} aria-label="Chat con Vito">
-        <header className={styles.head}>
-          <VitoMark size="sm" />
-          <div className={styles.who}>
-            <h1 className={styles.title}>Vito</h1>
-            <p className={styles.subtitle}>{current?.title ?? `Asistente de ${ctx?.companyName || 'Visitario'}`}</p>
-          </div>
-          <div className={styles.headActions}>
-            {conversations.length ? (
-              <button type="button" className={styles.history} aria-label="Conversaciones" onClick={() => setListOpen(true)}><History size={20} aria-hidden /></button>
-            ) : null}
-            {conversation ? (
-              <button type="button" className={styles.icon} aria-label="Borrar esta conversación" disabled={Boolean(pending)} onClick={() => void remove(conversation)}><Trash2 size={19} aria-hidden /></button>
-            ) : null}
-            {!fresh ? (
-              <button type="button" className={styles.history} aria-label="Nueva conversación" disabled={Boolean(pending)} onClick={() => open(null)}><SquarePen size={19} aria-hidden /></button>
-            ) : null}
-          </div>
-        </header>
+        {conversation || hasList ? (
+          // Only what helps: the conversation's name and its actions; on a new chat, just the way to the others (phone).
+          <header className={clsx(styles.bar, !conversation && styles.phoneOnly)}>
+            {conversation ? <h1 className={styles.title}>{current?.title ?? 'Conversación'}</h1> : <span className={styles.title} />}
+            <div className={styles.barActions}>
+              {hasList ? (
+                <button type="button" className={clsx(styles.icon, styles.phone)} aria-label="Conversaciones" onClick={() => setListOpen(true)}><History size={20} aria-hidden /></button>
+              ) : null}
+              {conversation ? (
+                <>
+                  <button type="button" className={styles.icon} aria-label="Borrar esta conversación" disabled={Boolean(pending)} onClick={() => void remove(conversation)}><Trash2 size={19} aria-hidden /></button>
+                  <button type="button" className={clsx(styles.icon, styles.phone)} aria-label="Nueva conversación" disabled={Boolean(pending)} onClick={() => open(null)}><SquarePen size={19} aria-hidden /></button>
+                </>
+              ) : null}
+            </div>
+          </header>
+        ) : null}
 
-        <div className={styles.body}>
-          <div className={styles.content}>
-            {fresh ? (
-              <div className={styles.hello}>
-                <VitoMark size="lg" />
-                <p className={styles.helloTitle}>Hola{ctx?.firstName ? `, ${ctx.firstName}` : ''}. Soy Vito.</p>
-                <p className={styles.helloText}>Conozco el día a día de {ctx?.companyName || 'tu empresa'} en Visitario. Preguntame por tu equipo, tus jornadas o tus locales.</p>
-                <ul className={styles.tips} aria-label="Cómo usarlo">
-                  {TIPS.map((t) => <li key={t}>{t}</li>)}
-                </ul>
+        {fresh ? (
+          <div className={styles.start}>
+            <div className={styles.hello}>
+              <VitoMark size="lg" />
+              <h1 className={styles.helloTitle}>{greeting(argentinaHour())}{ctx?.firstName ? `, ${ctx.firstName}` : ''}</h1>
+              <p className={styles.helloText}>¿Qué querés saber hoy de {ctx?.companyName || 'tu empresa'}?</p>
+            </div>
+            <div className={styles.startBox}>{composer}</div>
+          </div>
+        ) : (
+          <>
+            <div className={styles.body}>
+              <div className={styles.content}>
+                <ChatThread messages={shown} pending={pending} failure={failure} busy={busy}
+                  onAsk={(text, replace) => void send(text, replace)} />
               </div>
-            ) : (
-              <ChatThread messages={shown} pending={pending} failure={failure} busy={busy}
-                onAsk={(text, replace) => void send(text, replace)} />
-            )}
-          </div>
-        </div>
-
-        <footer className={styles.foot}>
-          <Composer key={question ?? ''} initial={question} busy={busy} onSend={(q) => void send(q)} />
-          <Usage usage={usage} />
-        </footer>
+            </div>
+            <footer className={styles.foot}>{composer}</footer>
+          </>
+        )}
       </section>
 
       <Sheet open={listOpen} onClose={() => setListOpen(false)} title="Conversaciones">{conversationList}</Sheet>
