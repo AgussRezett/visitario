@@ -6,6 +6,7 @@ import { memberDay, people, toReview } from './people.ts'
 import { requests, sellers } from './sellers.ts'
 import { searchStores, storeHistory, unvisited } from './stores.ts'
 import { teamDay } from './team.ts'
+import { results } from './results.ts'
 
 const P = '01a12c4b-1169-7e4b-85ba-aedf5c6d965b'
 const { ctx } = fakeDb({})
@@ -14,7 +15,7 @@ describe('tools: the model’s arguments are checked, and they run as the person
   it('every tool has a unique name, a label and only read-only names', () => {
     const names = TOOLS.map((t) => t.spec.name)
     expect(new Set(names).size).toBe(names.length)
-    expect(names).toHaveLength(10)
+    expect(names).toHaveLength(11)
     for (const t of TOOLS) expect(t.label).toMatch(/…$/)
   })
 
@@ -96,5 +97,21 @@ describe('tools: the model’s arguments are checked, and they run as the person
     expect(g.calls[1]?.steps).toContainEqual(['eq', 'status', 'open'])
     expect(g.calls[1]?.steps).toContainEqual(['is', 'deleted_at', null])
     expect(list.novedades[0]?.tipo).toBe('Falta de stock')
+  })
+
+  it('results by activador: this month by default; ranked by activations, with the team’s totals', async () => {
+    expect(results.parse({}, ctx)).toEqual({ ok: true, value: { from: '2026-12-01', to: '2026-12-11' } })
+    expect(results.parse({ desde: '2026-12-10', hasta: '2026-12-01' }, ctx).ok).toBe(false)
+    const v = (m: string, d: string, ws: string, rs = 'unreviewed') => ({ m, d, ws, rs, da: ws === 'done' ? 2 : 0, ph: 3 })
+    const f = fakeDb({ report_facts: {
+      people: [{ id: 'a', first: 'Ana', last: 'P' }, { id: 'b', first: 'Beto', last: null }],
+      visits: [v('a', '2026-12-02', 'done', 'approved'), v('b', '2026-12-02', 'done'), v('b', '2026-12-03', 'done'), v('b', '2026-12-03', 'refused'), v('a', '2026-12-04', 'pending')],
+    } })
+    const out = await results.run(f.ctx, { from: '2026-12-01', to: '2026-12-11' }) as { activadores: Record<string, unknown>[]; totales: Record<string, number> }
+    expect(f.calls[0]).toMatchObject({ name: 'report_facts', args: { p_company: 'c1', p_from: '2026-12-01', p_to: '2026-12-11' } })
+    expect(out.activadores.map((r) => r.activador)).toEqual(['Beto', 'Ana P'])
+    expect(out.activadores[0]).toMatchObject({ activaciones: 2, rechazos: 1, dias_trabajados: 2, exhibiciones_con_foto: 4 })
+    expect(out.activadores[1]).toMatchObject({ activaciones: 1, pendientes: 1, aprobadas: 1, dias_trabajados: 1 })
+    expect(out.totales).toMatchObject({ activaciones: 3, visitas: 5 })
   })
 })
