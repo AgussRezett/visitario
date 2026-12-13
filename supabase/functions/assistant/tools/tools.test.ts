@@ -7,6 +7,7 @@ import { requests, sellers } from './sellers.ts'
 import { searchStores, storeHistory, unvisited } from './stores.ts'
 import { teamDay } from './team.ts'
 import { results } from './results.ts'
+import { directory } from './directory.ts'
 
 const P = '01a12c4b-1169-7e4b-85ba-aedf5c6d965b'
 const { ctx } = fakeDb({})
@@ -15,7 +16,7 @@ describe('tools: the model’s arguments are checked, and they run as the person
   it('every tool has a unique name, a label and only read-only names', () => {
     const names = TOOLS.map((t) => t.spec.name)
     expect(new Set(names).size).toBe(names.length)
-    expect(names).toHaveLength(11)
+    expect(names).toHaveLength(12)
     for (const t of TOOLS) expect(t.label).toMatch(/…$/)
   })
 
@@ -113,5 +114,20 @@ describe('tools: the model’s arguments are checked, and they run as the person
     expect(out.activadores[0]).toMatchObject({ activaciones: 2, rechazos: 1, dias_trabajados: 2, exhibiciones_con_foto: 4 })
     expect(out.activadores[1]).toMatchObject({ activaciones: 1, pendientes: 1, aprobadas: 1, dias_trabajados: 1 })
     expect(out.totales).toMatchObject({ activaciones: 3, visitas: 5 })
+  })
+
+  it('the directory in numbers: active stores by channel (chains), with shares, archived apart', async () => {
+    const r = (channel: string | null, area = 'Belgrano', removed: string | null = null) => ({ area, location_status: 'verified', removed_at: removed, channel: channel ? { name: channel } : null, seller: null })
+    const f = fakeDb({ store: [r('The Best'), r('The Best'), r('Zeus Drugstores'), r(null), r('The Best', 'Núñez', '2026-12-01')] })
+    const out = await directory.run(f.ctx, { by: 'canal' }) as { locales_activos: number; archivados: number; por_canal: unknown[]; por_zona?: unknown }
+    expect(f.calls[0]?.steps).toContainEqual(['eq', 'company_id', 'c1'])
+    expect(f.calls[0]?.steps).toContainEqual(['range', 0, 999])
+    expect(out).toMatchObject({ locales_activos: 4, archivados: 1 })
+    expect(out.por_canal).toEqual([
+      { nombre: 'The Best', locales: 2, porcentaje: 50 },
+      { nombre: 'Zeus Drugstores', locales: 1, porcentaje: 25 },
+      { nombre: 'Sin dato', locales: 1, porcentaje: 25 },
+    ])
+    expect(out.por_zona).toBeUndefined()
   })
 })
