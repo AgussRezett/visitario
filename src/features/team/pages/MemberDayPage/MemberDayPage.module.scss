@@ -111,9 +111,11 @@
   min-width: 0;
 }
 
+// One line of text: everything sits on the baseline of "de 8 con resultado", so the
+// smaller notes beside it line up with the words, not float above them.
 .summary {
   @include surface;
-  @include flex(row, $gap: space(2) space(4), $align: center);
+  @include flex(row, $gap: space(2) space(4), $align: baseline);
   flex-wrap: wrap;
   padding: space(3.5) space(4);
 }
@@ -124,6 +126,7 @@
 
   b {
     @include heading(title);
+    line-height: 1;
     color: $color-ink;
   }
 }
