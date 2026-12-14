@@ -126,6 +126,7 @@ $ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 .chip-close {
   @include center;
   @include square(space(7));
+  @include transition-colors;
   border: 0;
   border-radius: $radius-full;
   background: transparent;

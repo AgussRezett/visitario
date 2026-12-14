@@ -1,19 +1,29 @@
 @use '@/styles/abstracts' as *;
 
-// A quiet pill with Vito's face: an offer, not the screen's main action.
+// Dressed like the secondary buttons beside it (Anterior, Siguiente): same border, radius,
+// type and hover, so it sits in the row instead of standing out. Vito's face says whose it is.
 .ask {
-  @include flex(row, $gap: space(2), $align: center);
+  @include flex(row, $gap: space(2), $align: center, $justify: center);
   @include text(label);
+  @include transition-colors;
+  display: inline-flex;
   align-self: flex-start;
-  min-height: space(11);
-  padding: space(1) space(4) space(1) space(1.5);
-  border: 1px solid $color-line;
-  border-radius: $radius-full;
+  min-height: $touch-target;
+  padding-inline: space(2.5) space(3.5);
+  border: 1.5px solid $color-control;
+  border-radius: $radius-md;
+  background: $color-card;
   color: $color-ink;
-  font-weight: $weight-bold;
+  font-weight: $weight-extrabold;
   text-decoration: none;
+  white-space: nowrap;
+
+  // On a computer, the height of the small buttons next to it.
+  @include up(lg) {
+    min-height: space(9);
+  }
 
   @include hover {
-    background: $color-lime-soft;
+    background: $color-muted;
   }
 }

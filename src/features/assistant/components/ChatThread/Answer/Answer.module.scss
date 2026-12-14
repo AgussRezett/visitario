@@ -14,45 +14,39 @@
 }
 
 .action {
-  @include flex(row, $gap: space(1.5), $align: center);
+  @include flex(row, $gap: space(2), $align: center);
   @include text(label);
   @include transition-colors;
-  min-height: space(10);
-  padding: 0 space(3) 0 space(4);
-  border: 1px solid $color-line;
-  border-radius: $radius-full;
+  min-height: $touch-target;
+  padding-inline: space(3.5) space(3);
+  border: 1.5px solid $color-control;
+  border-radius: $radius-md;
   background: $color-card;
-  font-weight: $weight-bold;
+  font-weight: $weight-extrabold;
   color: $color-ink;
   text-decoration: none;
 
-  svg {
-    color: $color-ink-muted;
-    transition: transform 150ms ease;
+  @include up(lg) {
+    min-height: space(9);
   }
 
+  svg {
+    color: $color-ink-muted;
+    transition: transform $duration-fast $ease-standard;
+  }
+
+  // The same quiet hover as the secondary buttons; the arrow says where it goes.
   @include hover {
-    border-color: $color-forest;
-    background: $color-lime-soft;
+    background: $color-muted;
 
     svg {
       transform: translateX(2px);
     }
   }
 
-  @include dark {
-    @include hover {
-      border-color: $color-lime;
-      background: $color-muted;
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid $color-forest;
-    outline-offset: 2px;
-
-    @include dark {
-      outline-color: $color-lime;
+  @media (prefers-reduced-motion: reduce) {
+    svg {
+      transition: none;
     }
   }
 }
