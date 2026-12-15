@@ -42,14 +42,14 @@ const mailer = gmailUser && gmailPassword
       socketTimeout: 15_000,
     })
   : null
-const appUrl = (Deno.env.get('APP_URL') ?? 'https://visitario.vercel.app').replace(/\/$/, '')
+const appUrl = (Deno.env.get('APP_URL') ?? 'https://app.visitario.com.ar').replace(/\/$/, '')
 
 interface Mail { id: string; email: string; roles: string[]; expires_at: string; company: string; inviter: string }
 
 /** Where the link points: the app the admin is using, if it is ours. */
 function linkBase(origin: unknown) {
   const o = typeof origin === 'string' ? origin.replace(/\/$/, '') : ''
-  if (o === appUrl || /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(o) || /^http:\/\/localhost:\d{2,5}$/.test(o)) return o
+  if (o === appUrl || o === 'https://app.visitario.com.ar' || /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(o) || /^http:\/\/localhost:\d{2,5}$/.test(o)) return o
   return appUrl
 }
 
